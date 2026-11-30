@@ -1115,10 +1115,14 @@
           <h3>Psychotherapy?</h3><span class="ftype">single-select</span>
           <span class="badge b-new">New</span>
         </div>
-        <p class="rule">Pick the one option that describes the psychological support delivered around
-          dosing. Leave blank if the paper does not describe any. This is typically left blank in
-          studies where clinical outcomes are not the focus, e.g. healthy-volunteer studies of PK/PD,
-          neuroimaging, or cognition.</p>
+        <p class="rule">For clinical studies, pick the one option that describes the psychological
+          support delivered around dosing. Many clinically oriented studies deliver the drug as part of a
+          preparation/dosing/integration psychotherapy package → <b>psychedelic-assisted therapy
+          protocol</b>. Others specify that they provide the minimal support needed to maintain safety
+          but otherwise don’t engage in significant psychotherapy with the patients → <b>minimal
+          psychological support protocol</b>. This is typically left blank in studies where clinical
+          outcomes are not the focus, e.g. healthy-volunteer studies of PK/PD, neuroimaging, or
+          cognition.</p>
         <div class="chips">
           <span class="chip">psychedelic-assisted therapy protocol</span>
           <span class="chip">minimal psychological support protocol</span>
@@ -1175,8 +1179,8 @@
           <span class="chip">waitlist/care as usual</span><span class="chip other">Other</span>
         </div>
         <p class="tip"><b>Low-dose vs dose-ranging are independent.</b> A designated near-inert control
-          dose (e.g. 1 mg psilocybin) is <em>low-dose intervention drug</em>; three or more dose levels
-          with dose as the variable is <em>dose-ranging</em>; a study can be both. A low dose of the
+          dose (e.g. 1 mg psilocybin) is <em>low-dose intervention drug</em>; two or more active dose
+          levels is <em>dose-ranging</em>; a study can be both. A low dose of the
           study drug is never <b>placebo</b>. See the <a
             href="https://claude.ai/code/artifact/c880c45d-b3a1-4615-bbed-cbad76358223" target="_blank"
             rel="noopener">comparator guide</a> for worked examples.</p>
@@ -1301,6 +1305,7 @@
             <span class="scale">emotional face recognition (Ekman/FERT)</span>
             <span class="scale">emotional prosody</span>
             <span class="scale">theory-of-mind stories</span><span class="scale">Cyberball</span>
+            <span class="scale">TASIT: The Awareness of Social Inference Test</span>
           </div>
           <p><b>Rule of thumb — is there an answer key?</b> Social cognition is a <em>performance</em>
             task about another mind: reading someone else's emotion or intention, scored right or wrong
@@ -1313,9 +1318,11 @@
                 cognition, here; the participant's <b>reactivity</b> to the faces (amygdala response,
                 dot-probe bias, startle) → emotional processing (Psychological process). A task scored
                 for accuracy <em>and</em> recording a response ticks both.</span></li>
-            <li><span class="to">Psychological process</span> <span>trait empathy and compassion
-                questionnaires (IRI, self-compassion scales) — self-report about the self, not a
-                scored reading of others.</span></li>
+            <li><span class="to">Social functioning &amp; sociability</span> <span>(Functioning box)
+                trait empathy questionnaires (IRI) — self-report about the self, not a scored reading of
+                others.</span></li>
+            <li><span class="to">Psychological process</span> <span>compassion questionnaires
+                (self-compassion scales) — likewise self-report, not a scored task.</span></li>
             <li><span class="to">Neuroimaging / Physiological</span> <span>the <em>recording method</em>
                 is its own tick, on top of the construct(s) above: fMRI or EEG → Neuroimaging (task
                 fMRI); skin conductance, heart rate or startle → Physiological/Autonomic. A scanner
@@ -1343,6 +1350,7 @@
             <span class="scale">VAS subjective-effect ratings</span>
             <span class="scale">EBI</span>
             <span class="scale">CADSS (during/just after session)</span>
+            <span class="scale">Adjective Mood Rating Scale (AMRS) (during/just after session)</span>
           </div>
           <p><b>Rule of thumb — ask what the instrument is about, not when it was filled in.</b> If it
             asks about <em>the drug effect</em> (how strong, how strange, how mystical, how difficult),
@@ -1474,7 +1482,7 @@
           <h5>Ticks general psychopathology</h5>
           <div class="scales">
             <span class="scale">SCL-90-R</span><span class="scale">Brief Symptom Inventory (BSI)</span>
-            <span class="scale">BPRS</span><span class="scale">GHQ</span>
+            <span class="scale">Brief Psychiatric Rating Scale (BPRS)</span><span class="scale">GHQ</span>
             <span class="scale">Hopkins Symptom Checklist (HSCL)</span>
             <span class="scale">CGI-Severity</span>
           </div>
@@ -1592,6 +1600,8 @@
             <span class="scale">SF-36 social subscale</span>
             <span class="scale">loneliness (UCLA)</span>
             <span class="scale">social network / relationship quality</span>
+            <span class="scale">Interpersonal Reactivity Index (IRI)</span>
+            <span class="scale">Interpersonal Adjectives Scale Revised (IASR)</span>
           </div>
           <p><b>Rule of thumb — behaviour, not felt connection.</b> Actual social <em>functioning</em>:
             relationships, social adjustment, sociability, loneliness as a life circumstance.</p>
@@ -1696,6 +1706,7 @@
             <span class="scale">DERS</span>
             <span class="scale">alexithymia (TAS-20)</span>
             <span class="scale">Emotional Processing Scale (EPS)</span>
+            <span class="scale">Emotional Conflict Stroop Task</span>
           </div>
           <p><b>Rule of thumb — own affect, no answer key.</b> How the participant <em>responds to,
               regulates or works through their own emotions</em>. Self-report or an affective response,
@@ -1816,9 +1827,28 @@
         <div class="chips"><span class="chip">abuse potential</span>
           <span class="chip">adverse events (structured, detailed)</span>
           <span class="chip">cardiovascular safety (QTc, arrhythmia…)</span>
-          <span class="chip">HPPD/perceptual persistence</span><span class="chip">renal/liver function</span>
+          <span class="chip">HPPD/perceptual persistence</span><button type="button" class="chip chip-x" aria-expanded="false"
+            aria-controls="xp-safe-liver">renal/liver function</button>
           <span class="chip">suicidality</span><span class="chip">treatment-emergent mania/psychosis</span>
           <span class="chip other">Other</span>
+        </div>
+        <div class="xp" id="xp-safe-liver" hidden>
+          <h5>Ticks renal/liver function</h5>
+          <p>Liver function tests:</p>
+          <div class="scales">
+            <span class="scale">AST (aspartate aminotransferase)</span>
+            <span class="scale">ALT (alanine aminotransferase)</span>
+            <span class="scale">GGT (gamma-glutamyl transferase)</span>
+            <span class="scale">Alk phos (alkaline phosphatase)</span>
+            <span class="scale">bilirubin</span><span class="scale">albumin</span>
+            <span class="scale">total protein</span><span class="scale">PT/INR</span>
+          </div>
+          <p>Kidney function tests:</p>
+          <div class="scales">
+            <span class="scale">creatinine</span>
+            <span class="scale">eGFR (estimated glomerular filtration rate)</span>
+            <span class="scale">BUN (blood urea nitrogen)</span>
+          </div>
         </div>
       </div>
       <div class="dom">
