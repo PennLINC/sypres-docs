@@ -130,8 +130,12 @@ our primary analysis dataset:
     mean/SD)
 4.  **Dosing**: Exclude medium-dose arm (10 mg psilocybin) from
     multi-arm study (Goodwin 2022)
-5.  **Study exclusions**: Remove specific studies (Grob 2011, Krempien
-    2023, Carhart-Harris 2021) based on predefined criteria
+5.  **Comparator**: For Mertens 2026, keep only the first-phase
+    comparison of 25 mg psilocybin vs. nicotinamide (the 5 mg psilocybin
+    comparator is used in the alternate dosing sensitivity analysis)
+6.  **Study exclusions**: Remove specific studies (Krempien 2023,
+    Carhart-Harris 2021) based on predefined criteria; Grob 2011 reports
+    only post-crossover data, so it is removed by the crossover filter
 
 The resulting `data_main` dataframe contains the filtered data ready for
 our primary meta-analysis.
@@ -145,6 +149,8 @@ data_main <- data %>%
     outcome_type == "msd" | outcome_type == "imsd",
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
+    # Mertens 2026: 25 mg vs nicotinamide, first phase
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
     !Detect(study, "Krempien 2023"),
     !Detect(study, "Carhart-Harris 2021")
   )
@@ -201,40 +207,44 @@ summary(main_results$model.overall)
 ```
 
     ##                      g             95%-CI %W(random)
-    ## Back 2024      -1.4215 [-2.2271; -0.6160]        6.9
-    ## Davis 2021     -2.4807 [-3.5637; -1.3976]        4.7
-    ## Goodwin 2022   -0.7092 [-1.0308; -0.3876]       13.7
-    ## Griffiths 2016 -1.2731 [-1.8827; -0.6635]        9.2
-    ## Lewis 2025     -1.7297 [-2.7230; -0.7365]        5.3
-    ## Luquiens 2025  -0.3347 [-1.0987;  0.4294]        7.3
-    ## Raison 2023    -0.8700 [-1.2941; -0.4459]       12.0
-    ## Rieser 2025    -0.3806 [-1.0314;  0.2701]        8.7
-    ## Rosenblat 2024 -0.1417 [-0.8599;  0.5765]        7.8
-    ## Ross 2016      -0.7940 [-1.5967;  0.0086]        6.9
-    ## Ross 2025      -0.8275 [-1.5562; -0.0988]        7.7
-    ## von Rotz 2023  -0.9384 [-1.5120; -0.3648]        9.7
+    ## Back 2024      -1.4215 [-2.2271; -0.6160]        4.0
+    ## Davis 2021     -2.4807 [-3.5637; -1.3976]        2.3
+    ## Goodwin 2022   -0.7536 [-1.0765; -0.4308]       15.8
+    ## Griffiths 2016 -1.2731 [-1.8827; -0.6635]        6.4
+    ## Lewis 2025     -1.7297 [-2.7230; -0.7365]        2.7
+    ## Luquiens 2025  -0.3347 [-1.0987;  0.4294]        4.4
+    ## Mertens 2026   -0.7083 [-1.1253; -0.2913]       11.4
+    ## Novick 2026    -1.4093 [-2.4013; -0.4174]        2.7
+    ## Raison 2023    -0.8700 [-1.2941; -0.4459]       11.2
+    ## Rieser 2025    -0.3806 [-1.0314;  0.2701]        5.8
+    ## Rosenblat 2024 -0.1417 [-0.8599;  0.5765]        4.9
+    ## Ross 2016      -0.7940 [-1.5967;  0.0086]        4.0
+    ## Ross 2025      -0.8275 [-1.5562; -0.0988]        4.7
+    ## Rucker 2026    -1.0131 [-1.5560; -0.4701]        7.7
+    ## von Rotz 2023  -0.9384 [-1.5120; -0.3648]        7.1
+    ## Yngwe 2026     -0.9936 [-1.7081; -0.2792]        4.9
     ## 
-    ## Number of studies: k = 12
+    ## Number of studies: k = 16
     ## 
-    ##                                 g             95%-CI     t p-value
-    ## Random effects model (HK) -0.9031 [-1.2561; -0.5501] -5.63  0.0002
-    ## Prediction interval               [-1.7183; -0.0879]              
+    ##                                 g             95%-CI     t  p-value
+    ## Random effects model (HK) -0.8862 [-1.1133; -0.6590] -8.31 < 0.0001
+    ## Prediction interval               [-1.2437; -0.5286]               
     ## 
     ## Quantifying heterogeneity (with 95%-CIs):
-    ##  tau^2 = 0.1174 [0.0140; 1.0125]; tau = 0.3427 [0.1185; 1.0062]
-    ##  I^2 = 53.9% [11.4%; 76.0%]; H = 1.47 [1.06; 2.04]
+    ##  tau^2 = 0.0206 [0.0000; 0.5720]; tau = 0.1435 [0.0000; 0.7563]
+    ##  I^2 = 41.3% [0.0%; 67.5%]; H = 1.31 [1.00; 1.75]
     ## 
     ## Test of heterogeneity:
     ##      Q d.f. p-value
-    ##  23.84   11  0.0134
+    ##  25.56   15  0.0429
     ## 
     ## Details of meta-analysis methods:
     ## - Inverse variance method
     ## - Restricted maximum-likelihood estimator for tau^2
     ## - Q-Profile method for confidence interval of tau^2 and tau
     ## - Calculation of I^2 based on Q
-    ## - Hartung-Knapp adjustment for random effects model (df = 11)
-    ## - Prediction interval based on t-distribution (df = 11)
+    ## - Hartung-Knapp adjustment for random effects model (df = 15)
+    ## - Prediction interval based on t-distribution (df = 15)
 
 ``` r
 # Create simple forest plot of results
@@ -248,7 +258,7 @@ meta::forest(
 
 ![](/analysis/psilodep/knitfigs/primary-meta-analysis-1.png)
 
-The primary meta-analysis on continuous outcomes in the 12 studies
+The primary meta-analysis on continuous outcomes in the 16 studies
 included in the main model showed a statistically significant reduction
 in depression scores with psilocybin treatment as compared to control
 conditions, with small to moderate between-study heterogeneity.
@@ -268,7 +278,7 @@ eggers.test(main_results$model.overall)
     ## ============================= 
     ## 
     ##  intercept       95% CI      t         p
-    ##     -1.575 -3.88 - 0.73 -1.338 0.2105826
+    ##     -1.593 -3.38 - 0.19 -1.749 0.1022246
     ## 
     ## Eggers' test does not indicate the presence of funnel plot asymmetry.
 
@@ -303,6 +313,9 @@ We conduct a three-level correlated and hierarchical effects (CHE)
 meta-analysis to examine how the effect of psilocybin changes over time.
 This approach accounts for the hierarchical structure of the data
 (multiple timepoints within studies) and potential correlations between
+timepoints. The model uses the same arms and studies as the primary
+model, but includes every timepoint measured on the primary instrument
+after dosing (`dose_days > 0`), excluding pre-dose and post-crossover
 timepoints.
 
 ``` r
@@ -313,11 +326,12 @@ data_time <- data %>%
     is.na(multi_arm1) | !str_detect(multi_arm1, "10 mg"),
     is.na(multi_arm2) | !str_detect(multi_arm2, "10 mg"),
     !str_detect(study, "Krempien 2023"),
-    !str_detect(study, "Carhart-Harris 2021")
+    !str_detect(study, "Carhart-Harris 2021"),
+    !(study == "Mertens 2026" & !(multi_arm1 %in% "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide"))
   ) %>%
   filterPoolingData(
     primary_instrument == "1",
-    time_days > 0,
+    dose_days > 0,
     post_crossover == 0 | is.na(post_crossover),
     outcome_type == "msd" | outcome_type == "imsd"
   )
@@ -348,21 +362,21 @@ time_results$model.threelevel.che
 ```
 
     ## 
-    ## Multivariate Meta-Analysis Model (k = 39; method: REML)
+    ## Multivariate Meta-Analysis Model (k = 49; method: REML)
     ## 
     ## Variance Components:
     ## 
     ##             estim    sqrt  nlvls  fixed       factor 
-    ## sigma^2.1  0.1015  0.3186     12     no        study 
-    ## sigma^2.2  0.0425  0.2060     39     no  study/es.id 
+    ## sigma^2.1  0.0605  0.2460     16     no        study 
+    ## sigma^2.2  0.0400  0.2000     49     no  study/es.id 
     ## 
     ## Test for Heterogeneity:
-    ## Q(df = 38) = 96.8249, p-val < .0001
+    ## Q(df = 48) = 112.0398, p-val < .0001
     ## 
     ## Model Results:
     ## 
     ## estimate      se     tval  df    pval    ci.lb    ci.ub      
-    ##  -0.8166  0.1315  -6.2088  38  <.0001  -1.0829  -0.5504  *** 
+    ##  -0.8642  0.1000  -8.6453  48  <.0001  -1.0651  -0.6632  *** 
     ## 
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
@@ -463,25 +477,25 @@ reg
 ```
 
     ## 
-    ## Multivariate Meta-Analysis Model (k = 38; method: REML)
+    ## Multivariate Meta-Analysis Model (k = 49; method: REML)
     ## 
     ## Variance Components:
     ## 
     ##             estim    sqrt  nlvls  fixed       factor 
-    ## sigma^2.1  0.1009  0.3176     12     no        study 
-    ## sigma^2.2  0.0439  0.2095     38     no  study/es.id 
+    ## sigma^2.1  0.0675  0.2599     16     no        study 
+    ## sigma^2.2  0.0346  0.1861     49     no  study/es.id 
     ## 
     ## Test for Residual Heterogeneity:
-    ## QE(df = 36) = 92.9118, p-val < .0001
+    ## QE(df = 47) = 103.1813, p-val < .0001
     ## 
     ## Test of Moderators (coefficient 2):
-    ## F(df1 = 1, df2 = 36) = 1.7179, p-val = 0.1983
+    ## F(df1 = 1, df2 = 47) = 5.0695, p-val = 0.0291
     ## 
     ## Model Results:
     ## 
     ##            estimate      se     tval  df    pval    ci.lb    ci.ub      
-    ## intrcpt     -0.8742  0.1382  -6.3257  36  <.0001  -1.1544  -0.5939  *** 
-    ## dose_days    0.0017  0.0013   1.3107  36  0.1983  -0.0010   0.0045      
+    ## intrcpt     -0.9280  0.1052  -8.8179  47  <.0001  -1.1397  -0.7163  *** 
+    ## dose_days    0.0017  0.0008   2.2516  47  0.0291   0.0002   0.0033    * 
     ## 
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
@@ -492,10 +506,65 @@ regplot(reg, mod = "dose_days", xlab = "Time since final dose (days)", ylab = "H
 dev.off()
 ```
 
-![](/analysis/psilodep/paperfigs/SI_Fig_03.png) Adding time since final
-dose as a continuous predictor to our model reveals a large and
-significant effect-size favoring psilocybin immediately following dosing
-that was stable over time.
+![](/analysis/psilodep/paperfigs/SI_Fig_03.png)
+
+Adding time since final dose as a continuous predictor to our model
+reveals a large and significant effect size favoring psilocybin
+immediately following dosing. The effect attenuated over time by
+approximately 0.17 Hedges’ g per 100 days after the final dose, although
+data beyond 100 days are sparse (two timepoints at ~6 months and one at
+12 months).
+
+Because so few timepoints lie beyond 100 days, we check how much the
+slope depends on the single 12-month timepoint (Yngwe 2026) by refitting
+the three-level model and meta-regression without it.
+
+``` r
+data_time_no12m <- data_time %>%
+  filter(!(study == "Yngwe 2026" & dose_days > 300))
+cat("Effect sizes removed:", nrow(data_time) - nrow(data_time_no12m), "\n")
+```
+
+    ## Effect sizes removed: 1
+
+``` r
+time_results_no12m <- time_results
+data(time_results_no12m) <- data_time_no12m
+time_results_no12m <- rerun(time_results_no12m)
+
+reg_no12m <- metaRegression(time_results_no12m$model.threelevel.che, ~dose_days)
+reg_no12m
+```
+
+    ## 
+    ## Multivariate Meta-Analysis Model (k = 48; method: REML)
+    ## 
+    ## Variance Components:
+    ## 
+    ##             estim    sqrt  nlvls  fixed       factor 
+    ## sigma^2.1  0.0673  0.2595     16     no        study 
+    ## sigma^2.2  0.0362  0.1902     48     no  study/es.id 
+    ## 
+    ## Test for Residual Heterogeneity:
+    ## QE(df = 46) = 103.0704, p-val < .0001
+    ## 
+    ## Test of Moderators (coefficient 2):
+    ## F(df1 = 1, df2 = 46) = 2.0754, p-val = 0.1565
+    ## 
+    ## Model Results:
+    ## 
+    ##            estimate      se     tval  df    pval    ci.lb    ci.ub      
+    ## intrcpt     -0.9287  0.1084  -8.5664  46  <.0001  -1.1470  -0.7105  *** 
+    ## dose_days    0.0018  0.0012   1.4406  46  0.1565  -0.0007   0.0043      
+    ## 
+    ## ---
+    ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Without the 12-month timepoint, the slope is nearly unchanged (0.0018
+Hedges’ g per day) but no longer significant (95% CI -0.0007 to 0.0043;
+p = 0.16). The 12-month timepoint therefore adds precision rather than
+shifting the estimate, and the evidence for attenuation rests largely on
+it.
 
 ### Subgroup and Sensitivity Analyses
 
@@ -517,8 +586,10 @@ These analyses include:
 
 **Sensitivity Analyses:**
 
--   In the multi-arm study (Goodwin 2022) replace high-dose intervention
-    (25 mg) with medium-dose intervention (10 mg)
+-   Alternate dosing: in Goodwin 2022, replace the high-dose
+    intervention (25 mg) with the medium-dose intervention (10 mg); in
+    Mertens 2026, replace the nicotinamide comparator with the 5 mg
+    psilocybin comparator
 
 -   Expanded inclusion criteria
 
@@ -564,7 +635,9 @@ data_expanded <- data %>%
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
     !(Detect(study, "Krempien 2023") & (!is.na(multi_arm1)) & Detect(multi_arm1, "12 mg")),
-    !(Detect(study, "Krempien 2023") & (!is.na(multi_arm2)) & Detect(multi_arm2, "12 mg"))
+    !(Detect(study, "Krempien 2023") & (!is.na(multi_arm2)) & Detect(multi_arm2, "12 mg")),
+    # Mertens 2026: 25 mg vs nicotinamide, first phase
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
   )
 
 data_outliers <- data_main %>%
@@ -574,7 +647,7 @@ data_outliers <- data_main %>%
 
 data_fixed <- data_main
 
-data_g10 <- data %>%
+data_g10_m5 <- data %>%
   filterPoolingData(
     primary_instrument == "1",
     primary_timepoint == "1",
@@ -582,6 +655,8 @@ data_g10 <- data %>%
     outcome_type == "msd" | outcome_type == "imsd",
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "25 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "25 mg")),
+    # Mertens 2026: 25 mg vs 5 mg
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "psil")),
     !Detect(study, "Krempien 2023"),
     !Detect(study, "Carhart-Harris 2021")
   )
@@ -592,6 +667,8 @@ data_clinician <- data %>%
     is.na(post_crossover) | !Detect(post_crossover, "1"),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
+    # Mertens 2026: 25 mg vs nicotinamide, first phase
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
     !Detect(study, "Krempien 2023"),
     !Detect(study, "Carhart-Harris 2021"),
     rating == "clinician",
@@ -600,7 +677,7 @@ data_clinician <- data %>%
     outcome_type != "remission",
     outcome_type != "change"
   ) %>%
-  filterPriorityRule(instrument = c("madrs", "grid-ham-d"))
+  filterPriorityRule(instrument = c("madrs", "grid-ham-d", "ham-d-17"))
 
 data_selfreport <- data %>%
   filterPoolingData(
@@ -608,15 +685,16 @@ data_selfreport <- data %>%
     is.na(post_crossover) | !Detect(post_crossover, "1"),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
     !Detect(study, "Krempien 2023"),
     !Detect(study, "Carhart-Harris 2021"),
     rating == "self-report",
     Detect(instrument_symptom, "depression"),
     outcome_type != "response",
     outcome_type != "remission",
-    outcome_type != "change" & outcome_type != "unknown"
+    outcome_type != "change"
   ) %>%
-  filterPriorityRule(instrument = c("bdi-ii", "bid-1a", "bdi", "qids-sr", "hads-d", "smdds", "hads"))
+  filterPriorityRule(instrument = c("bdi-ii", "bdi-1a", "bdi", "qids-sr", "madrs-sr", "hads-d", "smdds", "hads"))
 ```
 
 Now we can use `metapsyTools` for quickly looking at subgroup and
@@ -654,8 +732,8 @@ dep
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k     g g.ci         p        i2 i2.ci prediction.ci   nnt
-    ## .93 [-1.87; 0.0… 0.051  69.5 [21.… [-2.73; 0.87]  2.99
+    ## Model       k     g g.ci           p         i2 i2.ci      prediction.ci    nnt
+    ## .85 [-1.13; -0.57] <0.001  46.8 [0; 75.33] [-1.06; -0.65]  3.29
 
 ``` r
 excol <- main
@@ -665,8 +743,8 @@ excol
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k     g g.ci         p        i2 i2.ci prediction.ci   nnt
-    ## .81 [-1.03; -0.… <0.0…   2.9 [0; … [-1.03; -0.6]  3.46
+    ## Model       k     g g.ci           p         i2 i2.ci      prediction.ci    nnt
+    ## .85 [-1.01; -0.69] <0.001     0 [0; 56.59] [-1.02; -0.68]   3.3
 
 ``` r
 rob <- main
@@ -676,8 +754,8 @@ rob
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k     g g.ci         p        i2 i2.ci prediction.ci   nnt
-    ## .97 [-1.38; -0.… <0.0…  51.2 [0; … [-1.72; -0.2…  2.83
+    ## Model       k     g g.ci           p         i2 i2.ci      prediction.ci    nnt
+    ## 0.9 [-1.12; -0.68] <0.001  33.0 [0; 65.37] [-1.08; -0.72]  3.09
 
 ``` r
 parallel <- main
@@ -687,8 +765,8 @@ parallel
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k     g g.ci         p        i2 i2.ci prediction.ci   nnt
-    ## 0.8 [-1.11; -0.… <0.0…  35.5 [0; … [-1.05; -0.5…  3.52
+    ## Model       k     g g.ci          p         i2 i2.ci     prediction.ci    nnt
+    ## .87 [-1.1; -0.64] <0.001  16.7 [0; 57.9] [-1.08; -0.66]  3.21
 
 ``` r
 crossover <- main
@@ -698,8 +776,8 @@ crossover
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k     g g.ci         p        i2 i2.ci prediction.ci   nnt
-    ## .04 [-2.06; -0.… 0.046  71.2 [26.… [-3.13; 1.04]  2.63
+    ## Model       k     g g.ci           p        i2 i2.ci          prediction.ci   nnt
+    ## .96 [-1.71; -0.21] 0.022  66.1 [18.92; 85.83] [-2.5; 0.58]   2.88
 
 ``` r
 expanded <- main
@@ -709,8 +787,8 @@ expanded
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k     g g.ci         p        i2 i2.ci prediction.ci   nnt
-    ## .88 [-1.21; -0.… <0.0…  54.8 [19.… [-1.72; -0.0…  3.16
+    ## Model       k     g g.ci          p         i2 i2.ci        prediction.ci    nnt
+    ## .88 [-1.1; -0.65] <0.001  45.3 [6.3; 68.07] [-1.36; -0.39]  3.19
 
 ``` r
 outliers <- main
@@ -720,8 +798,8 @@ outliers
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k     g g.ci         p        i2 i2.ci prediction.ci   nnt
-    ## .81 [-1.07; -0.… <0.0…  32.7 [0; … [-1.16; -0.4…  3.48
+    ## Model       k     g g.ci           p         i2 i2.ci      prediction.ci   nnt
+    ## .84 [-1.02; -0.66] <0.001  17.1 [0; 54.37] [-1; -0.67]    3.35
 
 ``` r
 fixed <- main
@@ -732,19 +810,19 @@ fixed
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k     g g.ci         p        i2 i2.ci prediction.ci   nnt
-    ## .84 [-1.02; -0.… <0.0…  53.9 [11.… [-1.72; -0.0…  3.32
+    ## Model       k     g g.ci           p         i2 i2.ci      prediction.ci    nnt
+    ## .87 [-1.02; -0.72] <0.001  41.3 [0; 67.53] [-1.24; -0.53]  3.22
 
 ``` r
-g10 <- main
-data(g10) <- data_g10
-g10 <- rerun(g10)
-g10
+g10_m5 <- main
+data(g10_m5) <- data_g10_m5
+g10_m5 <- rerun(g10_m5)
+g10_m5
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k     g g.ci         p        i2 i2.ci prediction.ci   nnt
-    ## .87 [-1.27; -0.… <0.0…  69.2 [44.… [-1.97; 0.24]  3.23
+    ## Model       k     g g.ci           p         i2 i2.ci          prediction.ci   nnt
+    ## .86 [-1.15; -0.56] <0.001  63.1 [36.82; 78.46] [-1.74; 0.02]  3.26
 
 ``` r
 clinician <- main
@@ -754,8 +832,8 @@ clinician
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k     g g.ci         p        i2 i2.ci prediction.ci   nnt
-    ## .02 [-1.6; -0.4… 0.005  64.5 [19.… [-2.22; 0.18]  2.71
+    ## Model       k     g g.ci           p         i2 i2.ci   prediction.ci    nnt
+    ## .94 [-1.22; -0.66] <0.001  45.6 [0; 73] [-1.37; -0.51]  2.95
 
 ``` r
 selfreport <- main
@@ -765,17 +843,20 @@ selfreport
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k     g g.ci         p        i2 i2.ci prediction.ci   nnt
-    ##  -1 [-1.68; -0.… 0.010    73 [47.… [-2.72; 0.72]  2.76
+    ## Model       k     g g.ci          p         i2 i2.ci          prediction.ci   nnt
+    ## .89 [-1.28; -0.5] <0.001  61.1 [28.68; 78.74] [-1.78; 0]     3.13
 
 We summarize these subgroup and sensitivity analyses in **Figure 3**
 below. ![](/analysis/psilodep/paperfigs/Fig_03.png) Our series of
 subgroup and sensitivity analyses produced results largely in line with
 our main model results. Hedges’ g values did not differ greatly from the
-main model, and 10/11 of the subgroup and sensitivity analyses produced
-significant results. Heterogeneity changes substantially when excluding
-open-label studies, excluding crossover studies, analyzing crossover
-studies on their own, and looking exclusively at self-report outcomes.
+main model, and 11/11 of the subgroup and sensitivity analyses produced
+significant results. Between-study heterogeneity (tau²) drops to near
+zero when excluding open-label studies, excluding crossover studies,
+excluding high risk-of-bias studies, or restricting to studies with a
+primary diagnosis of MDD/TRD. Heterogeneity increases when analyzing
+crossover studies on their own, looking exclusively at self-report
+outcomes, and using the alternate dosing comparisons.
 
 #### Bayesian implementation
 
@@ -783,9 +864,11 @@ As a final sensitivity analysis, we implement our main model using a
 bayesian framework. We do this using the `bayesmeta` package using
 “weakly informative prior distributions”.
 
-Parameters: - A normal prior distribution with a 95% probability that
-the pooled estimate falls between -2 and 2. - A half-normal prior
-distribution for tau, with an s.d. of 0.5
+Parameters:
+
+-   A normal prior distribution with a 95% probability that the pooled
+    estimate falls between -2 and 2.
+-   A half-normal prior distribution for tau, with an s.d. of 0.5
 
 ``` r
 bayes <- bayesmeta(
@@ -799,38 +882,38 @@ bayes
 
     ##  'bayesmeta' object.
     ## 
-    ## 12 estimates:
+    ## 16 estimates:
     ## 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, ...
     ## 
     ## tau prior (proper):
     ## function (t) 
     ## dhalfnormal(t, scale = 0.5)
-    ## <bytecode: 0x72765a740>
+    ## <bytecode: 0xa3f752388>
     ## 
     ## mu prior (proper):
     ## normal(mean=0, sd=1)
     ## 
     ## ML and MAP estimates:
-    ##                    tau         mu
-    ## ML joint     0.2770728 -0.8910220
-    ## ML marginal  0.3362330 -0.8749251
-    ## MAP joint    0.2268222 -0.8693622
-    ## MAP marginal 0.2898848 -0.8625754
+    ##                     tau         mu
+    ## ML joint     0.00000000 -0.8685525
+    ## ML marginal  0.13101266 -0.8861916
+    ## MAP joint    0.00000000 -0.8636373
+    ## MAP marginal 0.08760948 -0.8789006
     ## 
     ## marginal posterior summary:
-    ##                 tau         mu
-    ## mode      0.2898848 -0.8625754
-    ## median    0.2990692 -0.8714675
-    ## mean      0.3127251 -0.8763131
-    ## sd        0.1835568  0.1426918
-    ## 95% lower 0.0000000 -1.1694173
-    ## 95% upper 0.6373571 -0.5981181
+    ##                  tau         mu
+    ## mode      0.08760948 -0.8789006
+    ## median    0.17984446 -0.8845412
+    ## mean      0.20090924 -0.8881236
+    ## sd        0.13965150  0.1023655
+    ## 95% lower 0.00000000 -1.0947784
+    ## 95% upper 0.45958334 -0.6889813
     ## 
     ## (quoted intervals are shortest credible intervals.)
 
 Above we can see the characteristics of the marginal posterior
 distributions of tau and mu (the pooled estimate). The model finds that
-the 95% interval of the true effect lies between -1.17 and -0.60.
+the 95% interval of the true effect lies between -1.09 and -0.69.
 
 We can visualize each posterior probability distribution (solid line),
 along with the priors (dashed) below:
@@ -859,7 +942,9 @@ data_response <- data %>%
     outcome_type == "response",
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
-    !Detect(study, "Krempien 2023")
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
+    !Detect(study, "Krempien 2023"),
+    !Detect(study, "Carhart-Harris 2021")
   )
 data_response <- data_response[order(data_response$year), ]
 
@@ -915,7 +1000,9 @@ data_remission <- data %>%
     outcome_type == "remission",
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
-    !Detect(study, "Krempien 2023")
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
+    !Detect(study, "Krempien 2023"),
+    !Detect(study, "Carhart-Harris 2021")
   )
 data_remission <- data_remission[order(data_remission$year), ]
 
@@ -967,8 +1054,8 @@ rerun(response_results)
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k    rr rr.ci        p        i2 i2.ci prediction.ci   nnt
-    ## 2.8 [2.05; 3.83] <0.0…     0 [0; … [1.78; 4.3]    2.81
+    ## Model       k    rr rr.ci        p         i2 i2.ci     prediction.ci   nnt
+    ## .89 [2.18; 3.83] <0.001     0 [0; 64.8] [1.95; 3.77]   3.22
 
 ``` r
 # Fixed remission
@@ -978,8 +1065,8 @@ rerun(remission_results)
 ```
 
     ## Model results ------------------------------------------------ 
-    ## Model       k    rr rr.ci        p        i2 i2.ci prediction.ci   nnt
-    ## 4.2 [2.74; 6.45] <0.0…     0 [0; … [2.39; 7.36]   2.98
+    ## Model       k    rr rr.ci       p         i2 i2.ci      prediction.ci   nnt
+    ## .58 [3.1; 6.77] <0.001     0 [0; 62.37] [2.82; 6.94]   3.31
 
 Our fixed effects models yielded results that were in line with the main
 model, showing statistically significant higher response and remission
@@ -1004,8 +1091,134 @@ The analysis includes:
 
 The results demonstrate consistent evidence for the efficacy of
 psilocybin in reducing depression severity, with effects persisting over
-time and showing robustness across various sensitivity analyses.
-However, given the small number of studies eligible to include in our
+the weeks following dosing (with some attenuation at longer follow-up)
+and showing robustness across various sensitivity analyses. However,
+given the small number of studies eligible to include in our
 meta-analysis and limitations such as the potential for functional
 unblinding and expectancy effects, results should be interpreted with
 caution.
+
+### Correspondence Figure 1a: published vs. updated estimates
+
+For the Nature Mental Health correspondence on this update, Figure 1a
+compares the pooled estimates reported in the published review (database
+version 25.1.2) with those from this update. Published values are
+entered by hand from the published results; updated values are read from
+the models fitted above.
+
+``` r
+# Published estimates (database v25.1.2; Singleton et al. 2026, Nature Mental Health)
+published <- tribble(
+  ~analysis,           ~hedges_g, ~lower_ci, ~upper_ci, ~N_studies,
+  "Primary model",         -0.90,     -1.26,     -0.55,         12,
+  "Three-level model",     -0.82,     -1.08,     -0.57,         12,
+  "Expanded criteria",     -0.88,     -1.21,     -0.56,         15,
+  "Outliers removed",      -0.81,     -1.07,     -0.55,         11,
+  "Fixed effect",          -0.84,     -1.02,     -0.67,         12,
+  "Bayesian",              -0.88,     -1.17,     -0.60,         12,
+  "Self-report",           -1.00,     -1.68,     -0.31,          9,
+  "Clinician-rated",       -1.02,     -1.60,     -0.44,          7,
+  "MDD subgroup",          -0.93,     -1.87,      0.01,          5
+) %>%
+  mutate(version = "Published (v25.1.2)")
+
+# Updated estimates from this analysis
+# time_results$summary also holds a plain "Overall" row; use the CHE row only
+che_summary <- time_results$summary["Three-Level Model (CHE)", ]
+che_ci <- parse_ci(che_summary$g.ci)
+
+updated <- full_subgroup_summary %>%
+  mutate(subgroup = as.character(subgroup)) %>%
+  filter(subgroup %in% c(
+    "Primary model", "Expanded inclusion criteria", "Excluding outliers",
+    "Fixed Effects model", "Self-report outcomes", "Clinician-rated outcomes",
+    "Diagnosis of MDD"
+  )) %>%
+  transmute(
+    analysis = recode(subgroup,
+      "Expanded inclusion criteria" = "Expanded criteria",
+      "Excluding outliers" = "Outliers removed",
+      "Fixed Effects model" = "Fixed effect",
+      "Self-report outcomes" = "Self-report",
+      "Clinician-rated outcomes" = "Clinician-rated",
+      "Diagnosis of MDD" = "MDD subgroup"
+    ),
+    hedges_g, lower_ci, upper_ci, N_studies
+  ) %>%
+  bind_rows(
+    tibble(
+      analysis = "Three-level model",
+      hedges_g = che_summary$g,
+      lower_ci = che_ci[1],
+      upper_ci = che_ci[2],
+      N_studies = n_distinct(data_time$study)
+    ),
+    tibble(
+      analysis = "Bayesian",
+      hedges_g = round(bayes$summary["median", "mu"], 2),
+      lower_ci = round(bayes$summary["95% lower", "mu"], 2),
+      upper_ci = round(bayes$summary["95% upper", "mu"], 2),
+      N_studies = bayes$k
+    )
+  ) %>%
+  mutate(version = "Update (v26.1.0)")
+
+# Combine; published sits just above updated within each analysis
+fig1a_order <- published$analysis
+fig1a_data <- bind_rows(published, updated) %>%
+  mutate(
+    version = factor(version, levels = c("Published (v25.1.2)", "Update (v26.1.0)")),
+    row = length(fig1a_order) - match(analysis, fig1a_order) + 1,
+    y = row + if_else(version == "Published (v25.1.2)", 0.17, -0.17)
+  )
+
+print(fig1a_data %>% arrange(desc(row), version) %>% select(analysis, version, hedges_g, lower_ci, upper_ci, N_studies))
+
+fig1a <- ggplot(fig1a_data, aes(x = hedges_g, y = y, color = version)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey50") +
+  geom_errorbarh(aes(xmin = lower_ci, xmax = upper_ci), height = 0, linewidth = 0.8) +
+  geom_point(shape = 15, size = 2.5) +
+  geom_text(aes(x = 0.35, label = N_studies), hjust = 1, size = 3.5, show.legend = FALSE) +
+  annotate("text", x = 0.35, y = length(fig1a_order) + 0.7, label = "Trials",
+           hjust = 1, size = 3.5, fontface = "bold", family = "Arial") +
+  scale_color_manual(values = c("Published (v25.1.2)" = "grey65", "Update (v26.1.0)" = "#000080")) +
+  scale_x_continuous(
+    limits = c(-2, 0.4),
+    breaks = seq(-2, 0, by = 0.5),
+    expand = c(0, 0),
+    name = "Hedges' g (95% CI)"
+  ) +
+  scale_y_continuous(
+    breaks = seq_along(fig1a_order),
+    labels = rev(fig1a_order),
+    limits = c(0.5, length(fig1a_order) + 0.9),
+    expand = c(0, 0)
+  ) +
+  labs(y = NULL, color = NULL) +
+  theme(
+    text = element_text(family = "Arial"),
+    panel.background = element_rect(fill = "white", color = NA),
+    plot.background = element_rect(fill = "white", color = NA),
+    panel.grid = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.line.y = element_blank(),
+    axis.ticks.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    axis.text = element_text(size = 11, color = "black"),
+    axis.title.x = element_text(size = 11),
+    legend.position = "top",
+    legend.justification = "left",
+    legend.text = element_text(size = 11)
+  )
+
+fig1a
+```
+
+![](/analysis/psilodep/knitfigs/correspondence%20figure%201a-1.png)
+
+``` r
+open_pdf(file.path(basedir, "analysis/psilodep/paperfigs/correspondence_fig1a.pdf"),
+         width = 7, height = 4.5)
+print(fig1a)
+close_pdf()
+```
