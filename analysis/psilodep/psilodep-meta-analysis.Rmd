@@ -1413,4 +1413,9 @@ open_pdf(file.path(basedir, "analysis/psilodep/paperfigs/correspondence_fig1a.pd
          width = 7, height = 4.5)
 print(fig1a)
 close_pdf()
+
+# PNG copy for the results page (Figure 4, version history)
+png(filename = file.path(basedir, "analysis/psilodep/paperfigs/correspondence_fig1a.png"), res = 315, width = 2205, height = 1418)
+print(fig1a)
+dev.off()
 ```
