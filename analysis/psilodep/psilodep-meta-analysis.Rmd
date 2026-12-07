@@ -425,6 +425,8 @@ dev.off()
 ```
 
 ![](/analysis/psilodep/paperfigs/SI_Fig_03.png)
+
+
 Adding time since final dose as a continuous predictor to our model reveals a large and significant effect size favoring psilocybin immediately following dosing.
 The effect attenuated over time by approximately 0.17 Hedges' g per 100 days after the final dose, although data beyond 100 days are sparse (two timepoints at ~6 months and one at 12 months).
 
