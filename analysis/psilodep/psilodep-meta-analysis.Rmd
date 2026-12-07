@@ -428,6 +428,24 @@ dev.off()
 Adding time since final dose as a continuous predictor to our model reveals a large and significant effect size favoring psilocybin immediately following dosing.
 The effect attenuated over time by approximately 0.17 Hedges' g per 100 days after the final dose, although data beyond 100 days are sparse (two timepoints at ~6 months and one at 12 months).
 
+Because so few timepoints lie beyond 100 days, we check how much the slope depends on the single 12-month timepoint (Yngwe 2026) by refitting the three-level model and meta-regression without it.
+
+```{r meta-regression-without-12-months, message=FALSE, warning=FALSE}
+data_time_no12m <- data_time %>%
+  filter(!(study == "Yngwe 2026" & dose_days > 300))
+cat("Effect sizes removed:", nrow(data_time) - nrow(data_time_no12m), "\n")
+
+time_results_no12m <- time_results
+data(time_results_no12m) <- data_time_no12m
+time_results_no12m <- rerun(time_results_no12m)
+
+reg_no12m <- metaRegression(time_results_no12m$model.threelevel.che, ~dose_days)
+reg_no12m
+```
+
+Without the 12-month timepoint, the slope is nearly unchanged (0.0018 Hedges' g per day) but no longer significant (95% CI -0.0007 to 0.0043; p = 0.16).
+The 12-month timepoint therefore adds precision rather than shifting the estimate, and the evidence for attenuation rests largely on it.
+
 
 
 ### Subgroup and Sensitivity Analyses
