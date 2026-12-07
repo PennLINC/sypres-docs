@@ -58,6 +58,36 @@ knitr::opts_knit$set(
 knitr::opts_chunk$set(fig.path = "analysis/psilodep/knitfigs/")
 
 knitr::opts_chunk$set(echo = TRUE)
+
+# PDF devices write the creation time and a document ID into every file, so
+# re-knitting would mark every saved PDF as modified in git even when the
+# figure is unchanged. open_pdf() draws to a temporary file; close_pdf() copies
+# it over the saved figure only if anything besides those fields differs.
+pdf_pending <- new.env()
+
+open_pdf <- function(dest, width, height) {
+  pdf_pending$tmp <- tempfile(fileext = ".pdf")
+  pdf_pending$dest <- dest
+  quartz(type = "pdf", file = pdf_pending$tmp, width = width, height = height)
+}
+
+close_pdf <- function() {
+  dev.off()
+  strip_metadata <- function(path) {
+    x <- readBin(path, "raw", file.size(path))
+    s <- rawToChar(replace(x, x == as.raw(0), as.raw(1)))
+    s <- gsub("/(CreationDate|ModDate) \\([^)]*\\)", "/\\1 ()", s, useBytes = TRUE)
+    s <- gsub("/ID \\[[^]]*\\]", "/ID []", s, useBytes = TRUE)
+    list(s, which(x == as.raw(0)))
+  }
+  tmp <- pdf_pending$tmp
+  dest <- pdf_pending$dest
+  if (!file.exists(dest) || !identical(strip_metadata(tmp), strip_metadata(dest))) {
+    file.copy(tmp, dest, overwrite = TRUE)
+  }
+  unlink(tmp)
+  invisible(NULL)
+}
 ```
 
 ### Load Required Packages
@@ -114,7 +144,8 @@ We prepare the data for analysis by applying several filters to create our prima
 2. **Study design**: Exclude post-crossover data to avoid double-counting
 3. **Outcome type**: Include only endpoint data (mean/SD or imputed mean/SD)
 4. **Dosing**: Exclude medium-dose arm (10 mg psilocybin) from multi-arm study (Goodwin 2022)
-5. **Study exclusions**: Remove specific studies (Grob 2011, Krempien 2023, Carhart-Harris 2021) based on predefined criteria
+5. **Comparator**: For Mertens 2026, keep only the first-phase comparison of 25 mg psilocybin vs. nicotinamide (the 5 mg psilocybin comparator is used in the alternate dosing sensitivity analysis)
+6. **Study exclusions**: Remove specific studies (Krempien 2023, Carhart-Harris 2021) based on predefined criteria; Grob 2011 reports only post-crossover data, so it is removed by the crossover filter
 
 The resulting `data_main` dataframe contains the filtered data ready for our primary meta-analysis.
 
@@ -127,6 +158,8 @@ data_main <- data %>%
     outcome_type == "msd" | outcome_type == "imsd",
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
+    # Mertens 2026: 25 mg vs nicotinamide, first phase
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
     !Detect(study, "Krempien 2023"),
     !Detect(study, "Carhart-Harris 2021")
   )
@@ -188,10 +221,10 @@ meta::forest(
 )
 ```
 
-The primary meta-analysis on continuous outcomes in the 12 studies included in the main model showed a statistically significant reduction in depression scores with psilocybin treatment as compared to control conditions, with small to moderate between-study heterogeneity.
+The primary meta-analysis on continuous outcomes in the 16 studies included in the main model showed a statistically significant reduction in depression scores with psilocybin treatment as compared to control conditions, with small to moderate between-study heterogeneity.
 
 ```{r main continuous forest plot for indesign, include=FALSE}
-quartz(type = "pdf", file = file.path(basedir, "analysis/psilodep/paperfigs/continuous_forest_plot_meta.pdf"), width = 14.3, height = 4.76)
+open_pdf(file.path(basedir, "analysis/psilodep/paperfigs/continuous_forest_plot_meta.pdf"), width = 14.3, height = 4.76)
 
 meta::forest(main_results$model.overall,
   sortvar = main_results$model.overall$data$year,
@@ -209,7 +242,7 @@ meta::forest(main_results$model.overall,
   smlab = "SMD"
 )
 
-dev.off()
+close_pdf()
 ```
 
 
@@ -253,6 +286,7 @@ Visual inspection of the funnel plot reveals limited asymmetry, and the Egger's 
 
 We conduct a three-level correlated and hierarchical effects (CHE) meta-analysis to examine how the effect of psilocybin changes over time.
 This approach accounts for the hierarchical structure of the data (multiple timepoints within studies) and potential correlations between timepoints.
+The model uses the same arms and studies as the primary model, but includes every timepoint measured on the primary instrument after dosing (`dose_days > 0`), excluding pre-dose and post-crossover timepoints.
 
 ```{r che, message=FALSE}
 # Select data for the CHE meta-analysis
@@ -262,11 +296,12 @@ data_time <- data %>%
     is.na(multi_arm1) | !str_detect(multi_arm1, "10 mg"),
     is.na(multi_arm2) | !str_detect(multi_arm2, "10 mg"),
     !str_detect(study, "Krempien 2023"),
-    !str_detect(study, "Carhart-Harris 2021")
+    !str_detect(study, "Carhart-Harris 2021"),
+    !(study == "Mertens 2026" & !(multi_arm1 %in% "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide"))
   ) %>%
   filterPoolingData(
     primary_instrument == "1",
-    time_days > 0,
+    dose_days > 0,
     post_crossover == 0 | is.na(post_crossover),
     outcome_type == "msd" | outcome_type == "imsd"
   )
@@ -390,7 +425,28 @@ dev.off()
 ```
 
 ![](/analysis/psilodep/paperfigs/SI_Fig_03.png)
-Adding time since final dose as a continuous predictor to our model reveals a large and significant effect-size favoring psilocybin immediately following dosing that was stable over time.
+
+
+Adding time since final dose as a continuous predictor to our model reveals a large and significant effect size favoring psilocybin immediately following dosing.
+The effect attenuated over time by approximately 0.17 Hedges' g per 100 days after the final dose, although data beyond 100 days are sparse (two timepoints at ~6 months and one at 12 months).
+
+Because so few timepoints lie beyond 100 days, we check how much the slope depends on the single 12-month timepoint (Yngwe 2026) by refitting the three-level model and meta-regression without it.
+
+```{r meta-regression-without-12-months, message=FALSE, warning=FALSE}
+data_time_no12m <- data_time %>%
+  filter(!(study == "Yngwe 2026" & dose_days > 300))
+cat("Effect sizes removed:", nrow(data_time) - nrow(data_time_no12m), "\n")
+
+time_results_no12m <- time_results
+data(time_results_no12m) <- data_time_no12m
+time_results_no12m <- rerun(time_results_no12m)
+
+reg_no12m <- metaRegression(time_results_no12m$model.threelevel.che, ~dose_days)
+reg_no12m
+```
+
+Without the 12-month timepoint, the slope is nearly unchanged (0.0018 Hedges' g per day) but no longer significant (95% CI -0.0007 to 0.0043; p = 0.16).
+The 12-month timepoint therefore adds precision rather than shifting the estimate, and the evidence for attenuation rests largely on it.
 
 
 
@@ -413,7 +469,7 @@ These analyses include:
 
 **Sensitivity Analyses:**
 
-- In the multi-arm study (Goodwin 2022) replace high-dose intervention (25 mg) with medium-dose intervention (10 mg)
+- Alternate dosing: in Goodwin 2022, replace the high-dose intervention (25 mg) with the medium-dose intervention (10 mg); in Mertens 2026, replace the nicotinamide comparator with the 5 mg psilocybin comparator
 
 - Expanded inclusion criteria
 
@@ -459,7 +515,9 @@ data_expanded <- data %>%
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
     !(Detect(study, "Krempien 2023") & (!is.na(multi_arm1)) & Detect(multi_arm1, "12 mg")),
-    !(Detect(study, "Krempien 2023") & (!is.na(multi_arm2)) & Detect(multi_arm2, "12 mg"))
+    !(Detect(study, "Krempien 2023") & (!is.na(multi_arm2)) & Detect(multi_arm2, "12 mg")),
+    # Mertens 2026: 25 mg vs nicotinamide, first phase
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
   )
 
 data_outliers <- data_main %>%
@@ -469,7 +527,7 @@ data_outliers <- data_main %>%
 
 data_fixed <- data_main
 
-data_g10 <- data %>%
+data_g10_m5 <- data %>%
   filterPoolingData(
     primary_instrument == "1",
     primary_timepoint == "1",
@@ -477,6 +535,8 @@ data_g10 <- data %>%
     outcome_type == "msd" | outcome_type == "imsd",
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "25 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "25 mg")),
+    # Mertens 2026: 25 mg vs 5 mg
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "psil")),
     !Detect(study, "Krempien 2023"),
     !Detect(study, "Carhart-Harris 2021")
   )
@@ -487,6 +547,8 @@ data_clinician <- data %>%
     is.na(post_crossover) | !Detect(post_crossover, "1"),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
+    # Mertens 2026: 25 mg vs nicotinamide, first phase
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
     !Detect(study, "Krempien 2023"),
     !Detect(study, "Carhart-Harris 2021"),
     rating == "clinician",
@@ -495,7 +557,7 @@ data_clinician <- data %>%
     outcome_type != "remission",
     outcome_type != "change"
   ) %>%
-  filterPriorityRule(instrument = c("madrs", "grid-ham-d"))
+  filterPriorityRule(instrument = c("madrs", "grid-ham-d", "ham-d-17"))
 
 data_selfreport <- data %>%
   filterPoolingData(
@@ -503,16 +565,18 @@ data_selfreport <- data %>%
     is.na(post_crossover) | !Detect(post_crossover, "1"),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
     !Detect(study, "Krempien 2023"),
     !Detect(study, "Carhart-Harris 2021"),
     rating == "self-report",
     Detect(instrument_symptom, "depression"),
     outcome_type != "response",
     outcome_type != "remission",
-    outcome_type != "change" & outcome_type != "unknown"
+    outcome_type != "change"
   ) %>%
-  filterPriorityRule(instrument = c("bdi-ii", "bid-1a", "bdi", "qids-sr", "hads-d", "smdds", "hads"))
+  filterPriorityRule(instrument = c("bdi-ii", "bdi-1a", "bdi", "qids-sr", "madrs-sr", "hads-d", "smdds", "hads"))
 ```
+
 
 Now we can use `metapsyTools` for quickly looking at subgroup and sensitivity results.
 
@@ -582,10 +646,10 @@ hakn(fixed) <- FALSE
 fixed <- rerun(fixed)
 fixed
 
-g10 <- main
-data(g10) <- data_g10
-g10 <- rerun(g10)
-g10
+g10_m5 <- main
+data(g10_m5) <- data_g10_m5
+g10_m5 <- rerun(g10_m5)
+g10_m5
 
 clinician <- main
 data(clinician) <- data_clinician
@@ -637,7 +701,7 @@ full_subgroup_summary <- bind_rows(
   extract_subgroup_summary(excol, "Exclude open-label"),
   extract_subgroup_summary(rob, "Exclude high RoB"),
   # sensitivity
-  extract_subgroup_summary(g10, "Alternate dosing in Goodwin 2022"),
+  extract_subgroup_summary(g10_m5, "Alternate dosing"),
   extract_subgroup_summary(expanded, "Expanded inclusion criteria"),
   extract_subgroup_summary(clinician, "Clinician-rated outcomes"),
   extract_subgroup_summary(selfreport, "Self-report outcomes"),
@@ -674,7 +738,7 @@ desired_order <- c(
   "Expanded inclusion criteria",
   "Excluding outliers",
   "Fixed Effects model",
-  "Alternate dosing in Goodwin 2022",
+  "Alternate dosing",
   "Clinician-rated outcomes",
   "Self-report outcomes"
 )
@@ -745,10 +809,10 @@ subgroup_plot <- ggplot(full_subgroup_summary, aes(x = hedges_g, y = row)) +
   )
 
 subgroup_plot
-quartz(type = "pdf", file = file.path(basedir, "analysis/psilodep/paperfigs/subgroup_forest_ggplot.pdf"),
-       width = 10, height = 8)
+open_pdf(file.path(basedir, "analysis/psilodep/paperfigs/subgroup_forest_ggplot.pdf"),
+         width = 10, height = 8)
 print(subgroup_plot)
-dev.off()
+close_pdf()
 
 
 ### BELOW IS CODE FOR TABLE PART OF PLOT
@@ -794,21 +858,22 @@ tg <- tableGrob(
   )
 )
 
-quartz(type = "pdf", file = file.path(basedir, "analysis/psilodep/paperfigs/subgroup_table.pdf"),
-       width = 20.28, height = 19.86)
+open_pdf(file.path(basedir, "analysis/psilodep/paperfigs/subgroup_table.pdf"),
+         width = 20.28, height = 19.86)
 grid::grid.draw(tg)
-dev.off()
+close_pdf()
 ```
 
 We summarize these subgroup and sensitivity analyses in **Figure 3** below.
 ![](/analysis/psilodep/paperfigs/Fig_03.png)
 Our series of subgroup and sensitivity analyses produced results largely in line with our main model results.
-Hedges' g values did not differ greatly from the main model, and 10/11 of the subgroup and sensitivity analyses produced significant results.
-Heterogeneity changes substantially when excluding open-label studies, excluding crossover studies, analyzing crossover studies on their own, and looking exclusively at self-report outcomes.
+Hedges' g values did not differ greatly from the main model, and 11/11 of the subgroup and sensitivity analyses produced significant results.
+Between-study heterogeneity (tau²) drops to near zero when excluding open-label studies, excluding crossover studies, excluding high risk-of-bias studies, or restricting to studies with a primary diagnosis of MDD/TRD.
+Heterogeneity increases when analyzing crossover studies on their own, looking exclusively at self-report outcomes, and using the alternate dosing comparisons.
 
 
 ```{r expanded model continuous forest plot for indesign, include=FALSE}
-png(filename = file.path(basedir, "analysis/psilodep/paperfigs/expanded_forest_plot_meta.png"), res = 315, width = 4500, height = 1500)
+png(filename = file.path(basedir, "analysis/psilodep/paperfigs/expanded_forest_plot_meta.png"), res = 315, width = 4500, height = 1775)
 
 meta::forest(expanded$model.overall,
   sortvar = expanded$model.overall$data$year,
@@ -835,6 +900,7 @@ As a final sensitivity analysis, we implement our main model using a bayesian fr
 We do this using the `bayesmeta` package using "weakly informative prior distributions".
 
 Parameters:
+
 - A normal prior distribution with a 95% probability that the pooled estimate falls between -2 and 2.
 - A half-normal prior distribution for tau, with an s.d. of 0.5
 
@@ -849,7 +915,7 @@ bayes
 ```
 
 Above we can see the characteristics of the marginal posterior distributions of tau and mu (the pooled estimate).
-The model finds that the 95% interval of the true effect lies between -1.17 and -0.60.
+The model finds that the 95% interval of the true effect lies between -1.09 and -0.69.
 ```{r bayes mu, include=FALSE}
 png(filename = file.path(basedir, "analysis/psilodep/paperfigs/bayesmu.png"), res = 315, width = 1500, height = 1000)
 
@@ -893,7 +959,9 @@ data_response <- data %>%
     outcome_type == "response",
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
-    !Detect(study, "Krempien 2023")
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
+    !Detect(study, "Krempien 2023"),
+    !Detect(study, "Carhart-Harris 2021")
   )
 data_response <- data_response[order(data_response$year), ]
 
@@ -946,7 +1014,9 @@ data_remission <- data %>%
     outcome_type == "remission",
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm1)) & Detect(multi_arm1, "10 mg")),
     !(Detect(study, "Goodwin 2022") & (!is.na(multi_arm2)) & Detect(multi_arm2, "10 mg")),
-    !Detect(study, "Krempien 2023")
+    !(study == "Mertens 2026" & !(multi_arm1 == "Psilocybin 25 mg then 25 or 5 mg" & condition_arm2 == "nicotinamide")),
+    !Detect(study, "Krempien 2023"),
+    !Detect(study, "Carhart-Harris 2021")
   )
 data_remission <- data_remission[order(data_remission$year), ]
 
@@ -1008,7 +1078,7 @@ png(filename = file.path(basedir, "analysis/psilodep/paperfigs/response_forest_p
 
 
 meta::forest(response_results$model.overall,
-  sortvar = response_results$mode.overall$data$year,
+  sortvar = response_results$model.overall$data$year,
   leftcols = c("studlab", "event_arm1", "totaln_arm1", "event_arm2", "totaln_arm2"),
   leftlabs = c("Study", "Number of Events", "Total", "Number of Events", "Total"),
   rightlabs = c("Log RR", "95%-CI", "Weight"),
@@ -1193,8 +1263,8 @@ print(paste("outliers n =", total_data_outliers))
 total_data_fixed <- total_n(data_fixed)
 print(paste("fixed n =", total_data_fixed))
 
-total_data_g10 <- total_n(data_g10)
-print(paste("g10 n =", total_data_g10))
+total_data_g10_m5 <- total_n(data_g10_m5)
+print(paste("g10_m5 n =", total_data_g10_m5))
 
 total_data_clinician <- total_n(data_clinician)
 print(paste("clinician n =", total_data_clinician))
@@ -1210,20 +1280,6 @@ print(paste("remission n =", total_data_remission))
 ```
 
 
-```{r supplemental analyses for reviewer responses, include=FALSE}
-# test for significant moderation of design on the pooled effect size
-sg <- subgroupAnalysis(main_results, design)
-sg
-
-bayes <- bayesmeta(
-  data_dep$.g,
-  data_dep$.g_se,
-  mu.prior = c("mean" = 0, "sd" = 1), # asserts a 95% prior b/n -2 and 2
-  tau.prior = function(t) dhalfnormal(t, scale = 0.5)
-)
-bayes
-```
-
 ### Summary and Conclusions
 
 This comprehensive meta-analysis provides promising evidence regarding the efficacy of psilocybin for treating depression, but should be interpreted with caution.
@@ -1236,6 +1292,130 @@ The analysis includes:
 4. **Extensive subgroup and sensitivity analyses** to examine robustness and moderators
 5. **Dichotomous outcomes analysis** of response and remission rates
 
-The results demonstrate consistent evidence for the efficacy of psilocybin in reducing depression severity, with effects persisting over time and showing robustness across various sensitivity analyses.
+The results demonstrate consistent evidence for the efficacy of psilocybin in reducing depression severity, with effects persisting over the weeks following dosing (with some attenuation at longer follow-up) and showing robustness across various sensitivity analyses.
 However, given the small number of studies eligible to include in our meta-analysis and limitations such as the potential for functional unblinding and expectancy effects, results should be interpreted with caution.
 
+
+
+### Correspondence Figure 1a: published vs. updated estimates
+
+For the Nature Mental Health correspondence on this update, Figure 1a compares the pooled estimates reported in the published review (database version 25.1.2) with those from this update.
+Published values are entered by hand from the published results; updated values are read from the models fitted above.
+
+```{r correspondence figure 1a, message=FALSE, warning=FALSE, results='hide', fig.width=7, fig.height=4.5}
+# Published estimates (database v25.1.2; Singleton et al. 2026, Nature Mental Health)
+published <- tribble(
+  ~analysis,           ~hedges_g, ~lower_ci, ~upper_ci, ~N_studies,
+  "Primary model",         -0.90,     -1.26,     -0.55,         12,
+  "Three-level model",     -0.82,     -1.08,     -0.57,         12,
+  "Expanded criteria",     -0.88,     -1.21,     -0.56,         15,
+  "Outliers removed",      -0.81,     -1.07,     -0.55,         11,
+  "Fixed effect",          -0.84,     -1.02,     -0.67,         12,
+  "Bayesian",              -0.88,     -1.17,     -0.60,         12,
+  "Self-report",           -1.00,     -1.68,     -0.31,          9,
+  "Clinician-rated",       -1.02,     -1.60,     -0.44,          7,
+  "MDD subgroup",          -0.93,     -1.87,      0.01,          5
+) %>%
+  mutate(version = "Published (v25.1.2)")
+
+# Updated estimates from this analysis
+# time_results$summary also holds a plain "Overall" row; use the CHE row only
+che_summary <- time_results$summary["Three-Level Model (CHE)", ]
+che_ci <- parse_ci(che_summary$g.ci)
+
+updated <- full_subgroup_summary %>%
+  mutate(subgroup = as.character(subgroup)) %>%
+  filter(subgroup %in% c(
+    "Primary model", "Expanded inclusion criteria", "Excluding outliers",
+    "Fixed Effects model", "Self-report outcomes", "Clinician-rated outcomes",
+    "Diagnosis of MDD"
+  )) %>%
+  transmute(
+    analysis = recode(subgroup,
+      "Expanded inclusion criteria" = "Expanded criteria",
+      "Excluding outliers" = "Outliers removed",
+      "Fixed Effects model" = "Fixed effect",
+      "Self-report outcomes" = "Self-report",
+      "Clinician-rated outcomes" = "Clinician-rated",
+      "Diagnosis of MDD" = "MDD subgroup"
+    ),
+    hedges_g, lower_ci, upper_ci, N_studies
+  ) %>%
+  bind_rows(
+    tibble(
+      analysis = "Three-level model",
+      hedges_g = che_summary$g,
+      lower_ci = che_ci[1],
+      upper_ci = che_ci[2],
+      N_studies = n_distinct(data_time$study)
+    ),
+    tibble(
+      analysis = "Bayesian",
+      hedges_g = round(bayes$summary["median", "mu"], 2),
+      lower_ci = round(bayes$summary["95% lower", "mu"], 2),
+      upper_ci = round(bayes$summary["95% upper", "mu"], 2),
+      N_studies = bayes$k
+    )
+  ) %>%
+  mutate(version = "Update (v26.1.0)")
+
+# Combine; published sits just above updated within each analysis
+fig1a_order <- published$analysis
+fig1a_data <- bind_rows(published, updated) %>%
+  mutate(
+    version = factor(version, levels = c("Published (v25.1.2)", "Update (v26.1.0)")),
+    row = length(fig1a_order) - match(analysis, fig1a_order) + 1,
+    y = row + if_else(version == "Published (v25.1.2)", 0.17, -0.17)
+  )
+
+print(fig1a_data %>% arrange(desc(row), version) %>% select(analysis, version, hedges_g, lower_ci, upper_ci, N_studies))
+
+fig1a <- ggplot(fig1a_data, aes(x = hedges_g, y = y, color = version)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey50") +
+  geom_errorbarh(aes(xmin = lower_ci, xmax = upper_ci), height = 0, linewidth = 0.8) +
+  geom_point(shape = 15, size = 2.5) +
+  geom_text(aes(x = 0.35, label = N_studies), hjust = 1, size = 3.5, show.legend = FALSE) +
+  annotate("text", x = 0.35, y = length(fig1a_order) + 0.7, label = "Trials",
+           hjust = 1, size = 3.5, fontface = "bold", family = "Arial") +
+  scale_color_manual(values = c("Published (v25.1.2)" = "grey65", "Update (v26.1.0)" = "#000080")) +
+  scale_x_continuous(
+    limits = c(-2, 0.4),
+    breaks = seq(-2, 0, by = 0.5),
+    expand = c(0, 0),
+    name = "Hedges' g (95% CI)"
+  ) +
+  scale_y_continuous(
+    breaks = seq_along(fig1a_order),
+    labels = rev(fig1a_order),
+    limits = c(0.5, length(fig1a_order) + 0.9),
+    expand = c(0, 0)
+  ) +
+  labs(y = NULL, color = NULL) +
+  theme(
+    text = element_text(family = "Arial"),
+    panel.background = element_rect(fill = "white", color = NA),
+    plot.background = element_rect(fill = "white", color = NA),
+    panel.grid = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.line.y = element_blank(),
+    axis.ticks.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    axis.text = element_text(size = 11, color = "black"),
+    axis.title.x = element_text(size = 11),
+    legend.position = "top",
+    legend.justification = "left",
+    legend.text = element_text(size = 11)
+  )
+
+fig1a
+
+open_pdf(file.path(basedir, "analysis/psilodep/paperfigs/correspondence_fig1a.pdf"),
+         width = 7, height = 4.5)
+print(fig1a)
+close_pdf()
+
+# PNG copy for the results page (Figure 4, version history)
+png(filename = file.path(basedir, "analysis/psilodep/paperfigs/correspondence_fig1a.png"), res = 315, width = 2205, height = 1418)
+print(fig1a)
+dev.off()
+```
