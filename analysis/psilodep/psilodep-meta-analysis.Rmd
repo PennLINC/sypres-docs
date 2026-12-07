@@ -58,6 +58,36 @@ knitr::opts_knit$set(
 knitr::opts_chunk$set(fig.path = "analysis/psilodep/knitfigs/")
 
 knitr::opts_chunk$set(echo = TRUE)
+
+# PDF devices write the creation time and a document ID into every file, so
+# re-knitting would mark every saved PDF as modified in git even when the
+# figure is unchanged. open_pdf() draws to a temporary file; close_pdf() copies
+# it over the saved figure only if anything besides those fields differs.
+pdf_pending <- new.env()
+
+open_pdf <- function(dest, width, height) {
+  pdf_pending$tmp <- tempfile(fileext = ".pdf")
+  pdf_pending$dest <- dest
+  quartz(type = "pdf", file = pdf_pending$tmp, width = width, height = height)
+}
+
+close_pdf <- function() {
+  dev.off()
+  strip_metadata <- function(path) {
+    x <- readBin(path, "raw", file.size(path))
+    s <- rawToChar(replace(x, x == as.raw(0), as.raw(1)))
+    s <- gsub("/(CreationDate|ModDate) \\([^)]*\\)", "/\\1 ()", s, useBytes = TRUE)
+    s <- gsub("/ID \\[[^]]*\\]", "/ID []", s, useBytes = TRUE)
+    list(s, which(x == as.raw(0)))
+  }
+  tmp <- pdf_pending$tmp
+  dest <- pdf_pending$dest
+  if (!file.exists(dest) || !identical(strip_metadata(tmp), strip_metadata(dest))) {
+    file.copy(tmp, dest, overwrite = TRUE)
+  }
+  unlink(tmp)
+  invisible(NULL)
+}
 ```
 
 ### Load Required Packages
@@ -194,7 +224,7 @@ meta::forest(
 The primary meta-analysis on continuous outcomes in the 16 studies included in the main model showed a statistically significant reduction in depression scores with psilocybin treatment as compared to control conditions, with small to moderate between-study heterogeneity.
 
 ```{r main continuous forest plot for indesign, include=FALSE}
-quartz(type = "pdf", file = file.path(basedir, "analysis/psilodep/paperfigs/continuous_forest_plot_meta.pdf"), width = 14.3, height = 4.76)
+open_pdf(file.path(basedir, "analysis/psilodep/paperfigs/continuous_forest_plot_meta.pdf"), width = 14.3, height = 4.76)
 
 meta::forest(main_results$model.overall,
   sortvar = main_results$model.overall$data$year,
@@ -212,7 +242,7 @@ meta::forest(main_results$model.overall,
   smlab = "SMD"
 )
 
-dev.off()
+close_pdf()
 ```
 
 
@@ -759,10 +789,10 @@ subgroup_plot <- ggplot(full_subgroup_summary, aes(x = hedges_g, y = row)) +
   )
 
 subgroup_plot
-quartz(type = "pdf", file = file.path(basedir, "analysis/psilodep/paperfigs/subgroup_forest_ggplot.pdf"),
-       width = 10, height = 8)
+open_pdf(file.path(basedir, "analysis/psilodep/paperfigs/subgroup_forest_ggplot.pdf"),
+         width = 10, height = 8)
 print(subgroup_plot)
-dev.off()
+close_pdf()
 
 
 ### BELOW IS CODE FOR TABLE PART OF PLOT
@@ -808,10 +838,10 @@ tg <- tableGrob(
   )
 )
 
-quartz(type = "pdf", file = file.path(basedir, "analysis/psilodep/paperfigs/subgroup_table.pdf"),
-       width = 20.28, height = 19.86)
+open_pdf(file.path(basedir, "analysis/psilodep/paperfigs/subgroup_table.pdf"),
+         width = 20.28, height = 19.86)
 grid::grid.draw(tg)
-dev.off()
+close_pdf()
 ```
 
 We summarize these subgroup and sensitivity analyses in **Figure 3** below.
@@ -1359,8 +1389,8 @@ fig1a <- ggplot(fig1a_data, aes(x = hedges_g, y = y, color = version)) +
 
 fig1a
 
-quartz(type = "pdf", file = file.path(basedir, "analysis/psilodep/paperfigs/correspondence_fig1a.pdf"),
-       width = 7, height = 4.5)
+open_pdf(file.path(basedir, "analysis/psilodep/paperfigs/correspondence_fig1a.pdf"),
+         width = 7, height = 4.5)
 print(fig1a)
-dev.off()
+close_pdf()
 ```
