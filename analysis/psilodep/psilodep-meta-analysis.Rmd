@@ -88,10 +88,8 @@ Before proceeding with the analysis, we perform quality checks to ensure data in
 
 ```{r load data, results=FALSE, message=FALSE}
 # Load data using metapsyData
-# d <- getData("depression-psiloctr")
-# data <- d$data
-data <- read.csv2("~/Documents/GIT/data-depression-psiloctr/data.csv")
-
+d <- getData("depression-psiloctr")
+data <- d$data
 
 
 # Check data format with checkDataFormat
@@ -1247,3 +1245,122 @@ The analysis includes:
 The results demonstrate consistent evidence for the efficacy of psilocybin in reducing depression severity, with effects persisting over the weeks following dosing (with some attenuation at longer follow-up) and showing robustness across various sensitivity analyses.
 However, given the small number of studies eligible to include in our meta-analysis and limitations such as the potential for functional unblinding and expectancy effects, results should be interpreted with caution.
 
+
+
+### Correspondence Figure 1a: published vs. updated estimates
+
+For the Nature Mental Health correspondence on this update, Figure 1a compares the pooled estimates reported in the published review (database version 25.1.2) with those from this update.
+Published values are entered by hand from the published results; updated values are read from the models fitted above.
+
+```{r correspondence figure 1a, message=FALSE, warning=FALSE, results='hide', fig.width=7, fig.height=4.5}
+# Published estimates (database v25.1.2; Singleton et al. 2026, Nature Mental Health)
+published <- tribble(
+  ~analysis,           ~hedges_g, ~lower_ci, ~upper_ci, ~N_studies,
+  "Primary model",         -0.90,     -1.26,     -0.55,         12,
+  "Three-level model",     -0.82,     -1.08,     -0.57,         12,
+  "Expanded criteria",     -0.88,     -1.21,     -0.56,         15,
+  "Outliers removed",      -0.81,     -1.07,     -0.55,         11,
+  "Fixed effect",          -0.84,     -1.02,     -0.67,         12,
+  "Bayesian",              -0.88,     -1.17,     -0.60,         12,
+  "Self-report",           -1.00,     -1.68,     -0.31,          9,
+  "Clinician-rated",       -1.02,     -1.60,     -0.44,          7,
+  "MDD subgroup",          -0.93,     -1.87,      0.01,          5
+) %>%
+  mutate(version = "Published (v25.1.2)")
+
+# Updated estimates from this analysis
+# time_results$summary also holds a plain "Overall" row; use the CHE row only
+che_summary <- time_results$summary["Three-Level Model (CHE)", ]
+che_ci <- parse_ci(che_summary$g.ci)
+
+updated <- full_subgroup_summary %>%
+  mutate(subgroup = as.character(subgroup)) %>%
+  filter(subgroup %in% c(
+    "Primary model", "Expanded inclusion criteria", "Excluding outliers",
+    "Fixed Effects model", "Self-report outcomes", "Clinician-rated outcomes",
+    "Diagnosis of MDD"
+  )) %>%
+  transmute(
+    analysis = recode(subgroup,
+      "Expanded inclusion criteria" = "Expanded criteria",
+      "Excluding outliers" = "Outliers removed",
+      "Fixed Effects model" = "Fixed effect",
+      "Self-report outcomes" = "Self-report",
+      "Clinician-rated outcomes" = "Clinician-rated",
+      "Diagnosis of MDD" = "MDD subgroup"
+    ),
+    hedges_g, lower_ci, upper_ci, N_studies
+  ) %>%
+  bind_rows(
+    tibble(
+      analysis = "Three-level model",
+      hedges_g = che_summary$g,
+      lower_ci = che_ci[1],
+      upper_ci = che_ci[2],
+      N_studies = n_distinct(data_time$study)
+    ),
+    tibble(
+      analysis = "Bayesian",
+      hedges_g = round(bayes$summary["median", "mu"], 2),
+      lower_ci = round(bayes$summary["95% lower", "mu"], 2),
+      upper_ci = round(bayes$summary["95% upper", "mu"], 2),
+      N_studies = bayes$k
+    )
+  ) %>%
+  mutate(version = "Update (v26.1.0)")
+
+# Combine; published sits just above updated within each analysis
+fig1a_order <- published$analysis
+fig1a_data <- bind_rows(published, updated) %>%
+  mutate(
+    version = factor(version, levels = c("Published (v25.1.2)", "Update (v26.1.0)")),
+    row = length(fig1a_order) - match(analysis, fig1a_order) + 1,
+    y = row + if_else(version == "Published (v25.1.2)", 0.17, -0.17)
+  )
+
+print(fig1a_data %>% arrange(desc(row), version) %>% select(analysis, version, hedges_g, lower_ci, upper_ci, N_studies))
+
+fig1a <- ggplot(fig1a_data, aes(x = hedges_g, y = y, color = version)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey50") +
+  geom_errorbarh(aes(xmin = lower_ci, xmax = upper_ci), height = 0, linewidth = 0.8) +
+  geom_point(shape = 15, size = 2.5) +
+  geom_text(aes(x = 0.35, label = N_studies), hjust = 1, size = 3.5, show.legend = FALSE) +
+  annotate("text", x = 0.35, y = length(fig1a_order) + 0.7, label = "Trials",
+           hjust = 1, size = 3.5, fontface = "bold", family = "Arial") +
+  scale_color_manual(values = c("Published (v25.1.2)" = "grey65", "Update (v26.1.0)" = "#000080")) +
+  scale_x_continuous(
+    limits = c(-2, 0.4),
+    breaks = seq(-2, 0, by = 0.5),
+    expand = c(0, 0),
+    name = "Hedges' g (95% CI)"
+  ) +
+  scale_y_continuous(
+    breaks = seq_along(fig1a_order),
+    labels = rev(fig1a_order),
+    limits = c(0.5, length(fig1a_order) + 0.9),
+    expand = c(0, 0)
+  ) +
+  labs(y = NULL, color = NULL) +
+  theme(
+    text = element_text(family = "Arial"),
+    panel.background = element_rect(fill = "white", color = NA),
+    plot.background = element_rect(fill = "white", color = NA),
+    panel.grid = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.line.y = element_blank(),
+    axis.ticks.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    axis.text = element_text(size = 11, color = "black"),
+    axis.title.x = element_text(size = 11),
+    legend.position = "top",
+    legend.justification = "left",
+    legend.text = element_text(size = 11)
+  )
+
+fig1a
+
+quartz(type = "pdf", file = file.path(basedir, "analysis/psilodep/paperfigs/correspondence_fig1a.pdf"),
+       width = 7, height = 4.5)
+print(fig1a)
+dev.off()
+```
