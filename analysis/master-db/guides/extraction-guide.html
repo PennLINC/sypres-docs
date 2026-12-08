@@ -742,11 +742,11 @@
     <p class="eyebrow">SYPRES · Master database · Reviewer guidance</p>
     <h1>Data-extraction guide</h1>
     <p class="lede">
-      The complete field-by-field reference for the current Covidence template — every field, its
+      The complete field-by-field reference for the current extract template — every field, its
       rule, and its options — with the changes made this round marked inline.
     </p>
     <div class="meta">
-      <span>Template: 28 Aug 2026</span><span>15 outcome domains</span>
+      <span>Template: extract v12 · 8 Dec 2026</span><span>15 outcome domains</span>
       <span>Companion: <a href="https://claude.ai/code/artifact/c880c45d-b3a1-4615-bbed-cbad76358223" target="_blank"
           rel="noopener">Comparator guide</a></span>
     </div>
@@ -897,7 +897,8 @@
           <h3>Pooled study?</h3><span class="ftype">checkbox · default off</span>
           <span class="badge b-new">New</span>
         </div>
-        <p class="rule">Tick only if the paper pools data from several distinct trials. When ticked,
+        <p class="rule">Tick if the paper pools data from several distinct trials or from randomized and
+          non-randomized components (like a pilot lead-in phase). When ticked,
           <b>skip Trial Phase, Design and Blinding</b> unless every pooled cohort shares the same value. Country is
           still valid (record all cohorts’ countries). For pooled studies with NCT numbers the whole no-NCT block can be
           skipped. Also <b>skip N randomized, Age metric, Age value and %Female</b>; N analyzed is still filled in.
@@ -923,7 +924,8 @@
           <h3>Parent study DOI</h3><span class="ftype">text</span>
         </div>
         <p class="rule">Only fill if this is a <em>completely unregistered</em> study that cites a
-          parent/source trial. Exclude <code>https://doi.org/</code>. Pooled → separate with
+          parent/source/companion trial. If no explicit parent trial found, but can identify a companion
+          study, enter it here. Exclude <code>https://doi.org/</code>. Pooled → separate with
           <code>;</code>. This is what links multiple reports of one unregistered trial together.
         </p>
       </div>
@@ -1042,6 +1044,7 @@
         <p class="rule">A range → enter as <code>18–27</code>. If a trial reports <b>means</b> by arm,
           compute the N-weighted average (not valid for medians — put <code>NR</code> in the metric
           instead). If the metric is <b>not reported</b>, leave this blank.</p>
+        <p class="rule"><b>Precision:</b> 1 decimal place</p>
       </div>
       <div class="field">
         <div class="field-head">
@@ -1075,21 +1078,21 @@
           <h3>Target Population</h3><span class="ftype">multi-select + Other</span>
           <span class="badge b-chg">Expanded</span>
         </div>
-        <p class="rule">Usually one; multiple may fit (e.g. burnout &amp; depression, or advanced
-          cancer &amp; anxiety/depression).</p>
+        <p class="rule">Usually one; multiple may fit (e.g. burnout &amp; depression, or terminal
+          illness &amp; anxiety/depression).</p>
         <div class="chips">
           <span class="chip">healthy volunteers</span>
           <span class="chip">psychedelic-experienced healthy volunteers</span>
           <span class="chip">psychedelic-naïve healthy volunteers</span>
           <span class="chip">depression</span><span class="chip">anxiety</span><span class="chip">PTSD</span>
-          <span class="chip">advanced cancer</span><span class="chip">burnout</span>
+          <span class="chip">terminal illness</span><span class="chip">burnout</span>
           <span class="chip">eating disorder</span><span class="chip">OCD</span>
           <span class="chip">alcohol use disorder (AUD)</span><span class="chip">opioid use disorder</span>
           <span class="chip">cocaine use disorder</span><span class="chip">methamphetamine use disorder</span>
           <span class="chip">tobacco/nicotine use disorder</span><span class="chip">migraine</span>
           <span class="chip">neurological (stroke, TBI, other)</span><span class="chip">pain/fibromyalgia</span>
           <span class="chip other">Other</span>
-          <p class="tip">The psychedelic-experienced health volunteers option is NEW. This will help record a
+          <p class="tip">The psychedelic-experienced healthy volunteers option is NEW. This will help record a
             significant bias in the field.</p>
         </div>
       </div>
@@ -1212,6 +1215,8 @@
           <button type="button" class="chip chip-x" aria-expanded="false" aria-controls="xp-cog-mem">memory</button>
           <button type="button" class="chip chip-x" aria-expanded="false" aria-controls="xp-cog-social">social
             cognition</button>
+          <button type="button" class="chip chip-x" aria-expanded="false"
+            aria-controls="xp-cog-sdm">social decision-making (SVO, economic games)</button>
           <span class="chip other">Other</span>
         </div>
 
@@ -1318,15 +1323,48 @@
                 cognition, here; the participant's <b>reactivity</b> to the faces (amygdala response,
                 dot-probe bias, startle) → emotional processing (Psychological process). A task scored
                 for accuracy <em>and</em> recording a response ticks both.</span></li>
-            <li><span class="to">Social functioning &amp; sociability</span> <span>(Functioning box)
-                trait empathy questionnaires (IRI) — self-report about the self, not a scored reading of
-                others.</span></li>
-            <li><span class="to">Psychological process</span> <span>compassion questionnaires
-                (self-compassion scales) — likewise self-report, not a scored task.</span></li>
+            <li><span class="to">Psychological process</span> <span>trait empathy and compassion
+                questionnaires (IRI, self-compassion scales) — self-report about the self, not a
+                scored reading of others.</span></li>
             <li><span class="to">Neuroimaging / Physiological</span> <span>the <em>recording method</em>
                 is its own tick, on top of the construct(s) above: fMRI or EEG → Neuroimaging (task
                 fMRI); skin conductance, heart rate or startle → Physiological/Autonomic. A scanner
                 faces task can tick social cognition, emotional processing <em>and</em> task fMRI.</span></li>
+          </ul>
+        </div>
+
+        <div class="xp" id="xp-cog-sdm" hidden>
+          <h5>Ticks social decision-making</h5>
+          <div class="scales">
+            <span class="scale">Social Value Orientation (SVO)</span>
+            <span class="scale">Dictator Game</span><span class="scale">Ultimatum Game</span>
+            <span class="scale">Trust Game</span>
+            <span class="scale">Prisoner's Dilemma (one-shot or iterated)</span>
+            <span class="scale">Public Goods Game</span><span class="scale">etc.</span>
+          </div>
+          <p><b>Rule of thumb:</b> a choice that affects another person, with no correct answer. The
+            participant makes real or hypothetical decisions that share out money, points or outcomes
+            between themselves and someone else, or that decide whether to trust, cooperate or punish. The
+            outcome is the choice itself (amount given, offers accepted or rejected, rate of cooperation),
+            which captures a social preference rather than an ability. One task can yield several measures
+            (offers made and offers accepted in the Ultimatum Game, for example); tick once and list them
+            in the measure text.</p>
+          <h5>Goes elsewhere</h5>
+          <ul class="xrefs">
+            <li><span class="to">Social cognition</span> <span>(Cognitive) a task with an answer key about another person's emotion or
+                intention (RMET, face-emotion recognition). Reading others is social cognition; choosing
+                how to treat them is here.</span></li>
+            <li><span class="to">Emotional processing</span> <span>(Psychological process) how the participant feels in a social
+                situation, with no choice involved. Cyberball rejection and need-threat ratings go there.
+                If a game also collects ratings of how unfair or upsetting an offer felt, those ratings
+                tick emotional processing as well.</span></li>
+            <li><span class="to">Compassion / personality</span> <span>(Psychological process) questionnaires about prosocial or
+                interpersonal traits (IRI, IASR, self-compassion). A self-report about what kind of person
+                you are goes there; an observed choice goes here.</span></li>
+            <li><span class="to">Social functioning &amp; sociability</span> <span>(Functioning box) everyday social behaviour and
+                relationships outside the lab.</span></li>
+            <li><span class="to">Neuroimaging / Physiological</span> <span>the recording method is its own tick on top of this one. A
+                Prisoner's Dilemma played in the scanner also ticks task fMRI.</span></li>
           </ul>
         </div>
       </div>
@@ -1349,8 +1387,9 @@
             <span class="scale">intensity ratings</span>
             <span class="scale">VAS subjective-effect ratings</span>
             <span class="scale">EBI</span>
-            <span class="scale">CADSS (during/just after session)</span>
-            <span class="scale">Adjective Mood Rating Scale (AMRS) (during/just after session)</span>
+            <span class="scale">Clinician-Administered Dissociative States Scale (CADSS) during/just after the session</span>
+            <span class="scale">Adjective Mood Rating Scale (AMRS) during/just after the session</span>
+            <span class="scale">Amsterdam Resting-State Questionnaire (ARSQ) during/just after the session</span>
           </div>
           <p><b>Rule of thumb — ask what the instrument is about, not when it was filled in.</b> If it
             asks about <em>the drug effect</em> (how strong, how strange, how mystical, how difficult),
@@ -1365,8 +1404,9 @@
                 questionnaires — same domain, the other tick.</span></li>
             <li><span class="to">Safety &amp; tolerability</span> <span>HPPD / persisting perceptual
                 changes, and session adverse events.</span></li>
-            <li><span class="to">Safety &amp; tolerability</span> <span>BPRS or YMRS given after dosing
-                to monitor for psychotic or manic symptoms → treatment-emergent mania/psychosis.</span></li>
+            <li><span class="to">Safety &amp; tolerability</span> <span>Brief Psychiatric Rating Scale
+                (BPRS) or Young Mania Rating Scale (YMRS) given after dosing to monitor for psychotic or
+                manic symptoms → treatment-emergent mania/psychosis.</span></li>
             <li><span class="to">Psychiatric</span> <span>BPRS or YMRS as a baseline/follow-up outcome →
                 general psychopathology (BPRS) or mania/hypomania (YMRS).</span></li>
             <li><span class="to">Psychiatric</span> <span>mood and symptom scales (POMS, STAI, BDI),
@@ -1390,10 +1430,35 @@
       </div>
       <div class="dom">
         <h4>Neuroimaging</h4>
-        <div class="chips"><span class="chip">task fMRI</span><span class="chip">resting-state fMRI</span>
-          <span class="chip">structural/diffusion</span><span class="chip">ASL</span>
+        <div class="chips"><button type="button" class="chip chip-x" aria-expanded="false"
+            aria-controls="xp-neuro-task">task fMRI</button>
+          <button type="button" class="chip chip-x" aria-expanded="false"
+            aria-controls="xp-neuro-rest">resting-state fMRI</button>
+          <button type="button" class="chip chip-x" aria-expanded="false"
+            aria-controls="xp-neuro-struct">structural/diffusion</button><span class="chip">ASL</span>
           <span class="chip">EEG/MEG</span><span class="chip">PET/SPECT</span><span class="chip">MRS</span>
           <span class="chip other">Other</span>
+        </div>
+        <div class="xp" id="xp-neuro-task" hidden>
+          <h5>Ticks task fMRI</h5>
+          <p>If the task paradigm measures a cognitive/visual/auditory construct, also tick elsewhere in
+            the form to capture that. For example, a working-memory (n-back) fMRI task would tick both task
+            fMRI and executive function. Simple music or movies played in a scanner (e.g. naturalistic
+            stimuli) tick task fMRI but don't need an additional tick elsewhere.</p>
+        </div>
+        <div class="xp" id="xp-neuro-rest" hidden>
+          <h5>Ticks resting-state fMRI</h5>
+          <p>Eyes-open (crosshair fixation) or eyes-closed resting-state fMRI ticks this.</p>
+          <h5>Goes elsewhere</h5>
+          <ul class="xrefs">
+            <li><span class="to">task fMRI</span> <span>music listening or movie watching.</span></li>
+          </ul>
+        </div>
+        <div class="xp" id="xp-neuro-struct" hidden>
+          <h5>Ticks structural/diffusion</h5>
+          <p>This is only for studies measuring changes to anatomical brain structure, typically with dMRI.
+            Anatomical (e.g. T1/T2-weighted) scans collected merely for the preprocessing of fMRI images do
+            not tick this box.</p>
         </div>
       </div>
       <div class="dom">
@@ -1405,6 +1470,7 @@
       </div>
       <div class="dom">
         <h4>PK/PD</h4>
+        <p class="hint">One tick for any PK/PD analysis</p>
         <div class="chips"><span class="chip">PK/PD</span>
           <span class="chip other">Other</span>
         </div>
@@ -1432,16 +1498,11 @@
           <h5>Ticks anxiety</h5>
           <p>Your typical clinically used anxiety scales:</p>
           <div class="scales">
-            <span class="scale">STAI-State</span><span class="scale">STAI (form not specified)</span>
+            <span class="scale">STAI (any version/subscale)</span>
             <span class="scale">GAD-7</span><span class="scale">HAM-A</span>
             <span class="scale">BAI</span><span class="scale">HADS-A</span>
             <span class="scale">etc.</span>
           </div>
-          <h5>Goes elsewhere</h5>
-          <ul class="xrefs">
-            <li><span class="to">Psychological process › personality/neuroticism</span> <span>STAI-Trait
-                reported on its own measures trait anxiety, an enduring disposition.</span></li>
-          </ul>
         </div>
 
         <div class="xp" id="xp-psy-dep" hidden>
@@ -1542,6 +1603,7 @@
             <span class="scale">GAF</span><span class="scale">WHODAS 2.0</span>
             <span class="scale">Sheehan Disability Scale (SDS)</span>
             <span class="scale">Work &amp; Social Adjustment Scale (WSAS)</span>
+            <span class="scale">Maladjustment Scale (MS)</span>
           </div>
           <p><b>Rule of thumb — disability, not symptoms.</b> An <em>overall</em> rating of impairment
             across life domains: how much the condition limits what the person can do. Tick this for the
@@ -1600,8 +1662,6 @@
             <span class="scale">SF-36 social subscale</span>
             <span class="scale">loneliness (UCLA)</span>
             <span class="scale">social network / relationship quality</span>
-            <span class="scale">Interpersonal Reactivity Index (IRI)</span>
-            <span class="scale">Interpersonal Adjectives Scale Revised (IASR)</span>
           </div>
           <p><b>Rule of thumb — behaviour, not felt connection.</b> Actual social <em>functioning</em>:
             relationships, social adjustment, sociability, loneliness as a life circumstance.</p>
@@ -1613,6 +1673,12 @@
                 a study can report both.</span></li>
             <li><span class="to">Social cognition</span> <span>(Cognitive) a scored task reading others'
                 emotions or intentions — an ability, not everyday social functioning.</span></li>
+            <li><span class="to">Compassion/empathy</span> <span>(Psychological process) the Interpersonal Reactivity Index (IRI) —
+                its core subscales of empathic concern and perspective taking put it with compassion.</span></li>
+            <li><span class="to">Personality/neuroticism</span> <span>(Psychological process) the Interpersonal Adjectives Scale Revised
+                (IASR) is an interpersonal personality inventory (warmth, dominance, etc).</span></li>
+            <li><span class="to">Social decision-making</span> <span>(Cognitive) SVO and other economic games that affect another person
+                with no correct answer. These are <em>tasks</em>, not questionnaires.</span></li>
           </ul>
         </div>
 
@@ -1641,9 +1707,11 @@
         <p class="hint">self-report constructs, usually measured as outcomes at follow-up</p>
         <div class="chips">
           <button type="button" class="chip chip-x" aria-expanded="false" aria-controls="xp-pp-connect">connectedness
-            (others, self, nature…)</button>
-          <button type="button" class="chip chip-x" aria-expanded="false" aria-controls="xp-pp-compassion">compassion
+            (others, self, nature, etc)</button>
+          <button type="button" class="chip chip-x" aria-expanded="false" aria-controls="xp-pp-compassion">compassion/empathy
             (others, self)</button>
+          <button type="button" class="chip chip-x" aria-expanded="false"
+            aria-controls="xp-pp-death">death attitudes/existential distress</button>
           <button type="button" class="chip chip-x" aria-expanded="false" aria-controls="xp-pp-emot">emotional
             processing</button>
           <button type="button" class="chip chip-x" aria-expanded="false" aria-controls="xp-pp-insight">insight</button>
@@ -1651,6 +1719,8 @@
             aria-controls="xp-pp-personality">personality/neuroticism</button>
           <button type="button" class="chip chip-x" aria-expanded="false" aria-controls="xp-pp-flex">psychological
             flexibility</button>
+          <button type="button" class="chip chip-x" aria-expanded="false"
+            aria-controls="xp-pp-reward">reward processing/motivation</button>
           <button type="button" class="chip chip-x" aria-expanded="false"
             aria-controls="xp-pp-rumination">rumination</button>
           <button type="button" class="chip chip-x" aria-expanded="false"
@@ -1688,6 +1758,7 @@
             <span class="scale">Self-Compassion Scale (SCS)</span>
             <span class="scale">Santa Clara Brief Compassion</span>
             <span class="scale">compassion-for-others scales</span>
+            <span class="scale">Interpersonal Reactivity Index (IRI)</span>
           </div>
           <p><b>Rule of thumb:</b> a <em>self-report</em> of compassionate attitude toward self or
             others. There is no answer key — the participant rates themselves.</p>
@@ -1707,6 +1778,7 @@
             <span class="scale">alexithymia (TAS-20)</span>
             <span class="scale">Emotional Processing Scale (EPS)</span>
             <span class="scale">Emotional Conflict Stroop Task</span>
+            <span class="scale">Cyberball (social exclusion)</span>
           </div>
           <p><b>Rule of thumb — own affect, no answer key.</b> How the participant <em>responds to,
               regulates or works through their own emotions</em>. Self-report or an affective response,
@@ -1752,7 +1824,7 @@
             <span class="scale">Big Five / BFI</span><span class="scale">NEO-PI-R</span>
             <span class="scale">openness</span><span class="scale">neuroticism</span>
             <span class="scale">absorption (Tellegen)</span>
-            <span class="scale">State-Trait Anxiety Inventory (STAI-Trait)</span>
+            <span class="scale">Interpersonal Adjectives Scale Revised (IASR)</span>
           </div>
           <p><b>Rule of thumb:</b> a <em>trait</em> personality inventory measured as an outcome —
             openness and neuroticism are the ones psychedelic trials report most. Enduring dispositions,
@@ -1760,9 +1832,8 @@
           <h5>Goes elsewhere</h5>
           <ul class="xrefs">
             <li><span class="to">Psychiatric</span> <span>current mood, anxiety or general
-                psychopathology <em>symptoms</em> — a state, not a trait inventory.</span></li>
-            <li><span class="to">Psychiatric › anxiety</span> <span>STAI-State, or the STAI reported
-                without naming the form.</span></li>
+                psychopathology <em>symptoms</em>. We put the STAI (even the trait subscale) in
+                Psychiatric → anxiety.</span></li>
           </ul>
         </div>
 
@@ -1821,16 +1892,85 @@
                 secularly. Neighbouring tick; both can apply when a scale spans them.</span></li>
           </ul>
         </div>
+
+        <div class="xp" id="xp-pp-death" hidden>
+          <h5>Ticks death attitudes/existential distress</h5>
+          <div class="scales">
+            <span class="scale">Death Attitude Profile-Revised (DAP-R)</span>
+            <span class="scale">Death Transcendence Scale</span>
+            <span class="scale">death anxiety scales</span>
+            <span class="scale">Demoralization Scale (DS / DS-II)</span>
+            <span class="scale">hopelessness in an existential-distress context (HAI)</span>
+          </div>
+          <h5>Goes elsewhere</h5>
+          <ul class="xrefs">
+            <li><span class="to">Depression</span> <span>(Psychiatric) demoralization or hopelessness assessed explicitly as depression
+                outcomes in a non-terminal population without any other traditional depression
+                outcomes.</span></li>
+          </ul>
+        </div>
+
+        <div class="xp" id="xp-pp-reward" hidden>
+          <h5>Ticks reward processing/motivation</h5>
+          <div class="scales">
+            <span class="scale">Monetary Incentive Delay task (MID, including the emotional variant eMID)</span>
+            <span class="scale">Probabilistic Reward Task</span>
+            <span class="scale">EEfRT and other effort-based decision tasks</span>
+            <span class="scale">reward-based reinforcement or reversal learning</span>
+            <span class="scale">neural reward response (fMRI, EEG)</span>
+          </div>
+          <p><b>Rule of thumb:</b> how the participant anticipates, responds to, learns from or works for
+            reward. This is the positive-valence counterpart to emotional processing.</p>
+          <h5>Goes elsewhere</h5>
+          <ul class="xrefs">
+            <li><span class="to">Emotional processing</span> <span>negative-affect reactivity and emotion regulation.</span></li>
+            <li><span class="to">Executive function</span> <span>reversal learning scored as cognitive flexibility, not driven by reward.</span></li>
+            <li><span class="to">Psychiatric (depression)</span> <span>anhedonia when it's measured as a depression-severity outcome. This
+                is a judgement call. I'd send SHAPS and TEPS to reward processing unless the paper frames
+                them as a depression measure.</span></li>
+            <li><span class="to">Neuroimaging</span> <span>the recording method is ticked as well.</span></li>
+          </ul>
+        </div>
       </div>
       <div class="dom">
         <h4>Safety &amp; tolerability</h4>
         <div class="chips"><span class="chip">abuse potential</span>
-          <span class="chip">adverse events (structured, detailed)</span>
-          <span class="chip">cardiovascular safety (QTc, arrhythmia…)</span>
-          <span class="chip">HPPD/perceptual persistence</span><button type="button" class="chip chip-x" aria-expanded="false"
+          <span class="chip">adverse events (structured, detailed reporting)</span>
+          <span class="chip">cardiovascular safety (QTc, arrhythmia, etc)</span>
+          <button type="button" class="chip chip-x" aria-expanded="false"
+            aria-controls="xp-safe-hppd">HPPD/perceptual persistence</button><button type="button" class="chip chip-x" aria-expanded="false"
             aria-controls="xp-safe-liver">renal/liver function</button>
-          <span class="chip">suicidality</span><span class="chip">treatment-emergent mania/psychosis</span>
+          <button type="button" class="chip chip-x" aria-expanded="false"
+            aria-controls="xp-safe-suic">suicidality</button>
+          <button type="button" class="chip chip-x" aria-expanded="false"
+            aria-controls="xp-safe-mania">treatment-emergent mania/psychosis</button>
           <span class="chip other">Other</span>
+        </div>
+        <div class="xp" id="xp-safe-hppd" hidden>
+          <h5>Ticks HPPD/perceptual persistence</h5>
+          <p>Any mention of structured assessment/interview of the following symptoms:</p>
+          <div class="scales">
+            <span class="scale">HPPD</span><span class="scale">"flashbacks"</span>
+            <span class="scale">persistent perceptual phenomena</span>
+          </div>
+        </div>
+        <div class="xp" id="xp-safe-suic" hidden>
+          <h5>Ticks suicidality</h5>
+          <div class="scales">
+            <span class="scale">Columbia-Suicide Severity Rating Scale (C-SSRS)</span>
+            <span class="scale">Suicidal Ideation Attributes Scale (SIDAS)</span>
+            <span class="scale">other structured assessments specific to suicidality</span>
+          </div>
+          <h5>Goes elsewhere</h5>
+          <ul class="xrefs">
+            <li><span class="to">Adverse events</span> <span>suicidal ideation reported as a spontaneous AE.</span></li>
+          </ul>
+        </div>
+        <div class="xp" id="xp-safe-mania" hidden>
+          <h5>Ticks treatment-emergent mania/psychosis</h5>
+          <div class="scales">
+            <span class="scale">Brief Psychiatric Rating Scale (BPRS) given after dosing to monitor for emergent psychosis</span>
+          </div>
         </div>
         <div class="xp" id="xp-safe-liver" hidden>
           <h5>Ticks renal/liver function</h5>
@@ -1905,7 +2045,7 @@
   </section>
 
   <footer>
-    SYPRES master database · data-extraction guide · template of 28 Aug 2026<br>
+    SYPRES master database · data-extraction guide · extract template v12, 8 Dec 2026<br>
     Vocabularies here match what the build pipeline accepts; if an option is missing or renamed in
     Covidence, the build reports it on the next rebuild. Companion: the <a
       href="https://claude.ai/code/artifact/c880c45d-b3a1-4615-bbed-cbad76358223" target="_blank"
