@@ -179,7 +179,7 @@ data_main <- data %>%
     !Detect(study, "Carhart-Harris 2021") # this line excludes ch2021 from main analysis
   ) %>%
   filterPriorityRule(instrument = c("ham-a", "gad-7", "hads-a", "stai")) %>% # this line is used to filter a pre-selected hierarchy of anxiety instruments. This is just an example i put down w/o much thought
-  filterPriorityRule(outcome_type = c("msd", "imsd", "change")) # this line i added to prioritize msd/imsd over change when both are present
+  filterPriorityRule(outcome_type = c("msd", "imsd", "change")) # this line i added to prioritize msd/imsd over change when both are present (as they are now that the outcome_type filtering statment is commented out)
 ```
 
 ## Results
