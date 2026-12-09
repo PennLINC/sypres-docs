@@ -35,6 +35,7 @@ _site
 analysis/analysis.Rproj
 analysis/psilodep/psilodep.Rproj
 analysis/mdmaptsd/mdmaptsd.Rproj
+analysis/psiloanx/psiloanx.Rproj
 .Rprofile
 activate.R
 **/renv/**
